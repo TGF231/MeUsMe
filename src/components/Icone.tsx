@@ -17,6 +17,12 @@ const CAMINHOS = {
       <path d="M3.5 13.5H8.5l1.5 2.5h4l1.5-2.5h5" />
     </>
   ),
+  notas: (
+    <>
+      <path d="M5 3.5h10l4 4v13H5z" />
+      <path d="M15 3.5v4h4M8.5 12.5h7M8.5 16.5h4.5" />
+    </>
+  ),
   financas: (
     <>
       <rect x="3" y="6" width="18" height="13" rx="2.5" />

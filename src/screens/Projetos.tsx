@@ -7,6 +7,8 @@ import { BarraProgresso } from '../components/Progresso'
 import { PontosEditaveis } from '../components/SeletorEnergia'
 import { TempoGasto } from '../components/TempoGasto'
 import { useNavegacao } from '../navegacao'
+import { ordenarNotas, tituloDaNota } from '../notas'
+import { useNotaAberta, useNotas } from '../stores/notas'
 import { apagarComDesfazer } from '../desfazer'
 import { minutosDoPasso, pendentes, useStore } from '../store'
 import type { Datas, Passo, Projeto } from '../types'
@@ -216,12 +218,15 @@ function Detalhe({ id, onVoltar }: { id: string; onVoltar: () => void }) {
   const [verTodos, setVerTodos] = useState(false)
   const [editando, setEditando] = useState(false)
   const [salvoComoModelo, setSalvoComoModelo] = useState(false)
+  const todasAsNotas = useNotas((n) => n.notas)
+  const ir = useNavegacao((n) => n.ir)
   const projeto = s.projetos.find((p) => p.id === id)
   if (!projeto) return null
 
   const fila = pendentes(s.passos, id)
   const feitos = s.passos.filter((p) => p.projetoId === id && p.feitoEm).sort((a, b) => b.feitoEm! - a.feitoEm!)
   const ideias = s.ideias.filter((i) => i.projetoId === id)
+  const notas = todasAsNotas.filter((n) => n.projetoId === id)
   const [proximo, ...depois] = fila
   const tempoTotal = s.passos.filter((p) => p.projetoId === id).reduce((t, p) => t + minutosDoPasso(p, s.sessoes), 0)
 
@@ -336,6 +341,27 @@ function Detalhe({ id, onVoltar }: { id: string; onVoltar: () => void }) {
                   </div>
                 ))}
               </div>
+            </>
+          )}
+
+          {notas.length > 0 && (
+            <>
+              <h2>Notas deste projeto</h2>
+              {ordenarNotas(notas).map((n) => (
+                <div key={n.id} className="cartao linha entre">
+                  <span>{tituloDaNota(n.texto) || 'Nota de voz'}</span>
+                  <button
+                    className="discreto"
+                    onClick={() => {
+                      useNotaAberta.getState().abrir(n.id)
+                      ir('notas')
+                    }}
+                    aria-label={`Abrir a nota ${tituloDaNota(n.texto)}`}
+                  >
+                    Abrir
+                  </button>
+                </div>
+              ))}
             </>
           )}
 

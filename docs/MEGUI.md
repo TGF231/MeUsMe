@@ -74,6 +74,13 @@ cor; as medidas novas estão marcadas.
    enquanto está aberto, mesmo com a ação primária flutuante na tela. Vale dizer isso na lei, ou trocar por
    variante sem acento.
 
+10. **Densidade larga.** O MegUI tem normal (×1) e compacta (×0,75). O MeUsMe ganhou "Larga" na janela de
+    computador, com controles e texto maiores, não só mais respiro. Sem token, os valores saem de somas da escala
+    (controle = `megui-normal-controle` + `megui-esp-2`, corpo = `megui-tipo-corpo` + `megui-esp-meio`). Proposta:
+    declarar `densidade.larga` (×1,25) nos tokens, com controle e linha de grade próprios.
+11. **Cartão de nota.** Quadrado, com o canto de cima recortado e um triângulo `megui-border-2` como dobra (sem
+    sombra e sem gradiente). O lado mínimo segue a densidade: 3, 4 ou 5 vezes `megui-esp-12`.
+
 ## 5. O que ainda diverge
 
 - **Aba ativa.** O MegUI (e o SPED Tables, §5 das diretrizes) usa pílula cinza em `megui-border`. O MeUsMe usa

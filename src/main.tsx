@@ -13,6 +13,7 @@ import { useStore } from './store'
 import { useAgenda } from './stores/agenda'
 import { useConfig } from './stores/config'
 import { useFinancas } from './stores/financas'
+import { useNotas } from './stores/notas'
 import { manterTema } from './tema/aplicar'
 
 capturarErrosGlobais()
@@ -24,7 +25,7 @@ if (!ehNativo() && !ehDesktop()) registerSW({ immediate: true })
 if (ehDesktop()) void navigator.locks?.request('meusme-manter-acordado', () => new Promise(() => {}))
 
 // Reidrata quando outra janela ou aba grava no localStorage (ex.: janela de captura no Windows).
-const lojas = { meusme: useStore, 'meusme-financas': useFinancas, 'meusme-agenda': useAgenda, 'meusme-config': useConfig }
+const lojas = { meusme: useStore, 'meusme-financas': useFinancas, 'meusme-agenda': useAgenda, 'meusme-config': useConfig, 'meusme-notas': useNotas }
 window.addEventListener('storage', (e) => {
   if (e.key && e.key in lojas) void lojas[e.key as keyof typeof lojas].persist.rehydrate()
 })

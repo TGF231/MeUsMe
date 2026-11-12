@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { guardarAudio, lerAudio } from '../audios'
+import { transcreverAoVivo } from '../nativo/voz'
 import { useStore } from '../store'
 import { novoId } from '../util'
 import { Simbolo } from './Icone'
@@ -12,8 +13,16 @@ const podeGravar = () => typeof MediaRecorder !== 'undefined' && !!navigator.med
 
 const relogio = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
-/** Grava um recado de voz direto na Caixa: um toque começa, outro termina. */
-export function GravarRecado() {
+interface PropsGravar {
+  /** Recebe o id com que o áudio foi guardado. Sem isto, o recado vai para a Caixa. */
+  aoGravar?: (id: string, segundos: number, falado: string | null) => void
+  rotulo?: string
+  /** Tenta transcrever enquanto grava (só onde o aparelho deixa: ver transcreverAoVivo em src/nativo/voz.ts). */
+  transcrever?: boolean
+}
+
+/** Grava um recado de voz direto na Caixa (ou uma nota de voz, com `aoGravar`): um toque começa, outro termina. */
+export function GravarRecado({ aoGravar, rotulo = 'Gravar um recado', transcrever = false }: Readonly<PropsGravar>) {
   const capturarAudio = useStore((s) => s.capturarAudio)
   const [gravando, setGravando] = useState<{ parar: () => void; inicio: number } | null>(null)
   const [passados, setPassados] = useState(0)
@@ -47,17 +56,20 @@ export function GravarRecado() {
     const gravador = new MediaRecorder(fluxo)
     const pedacos: Blob[] = []
     const inicio = Date.now()
+    const transcricao = transcrever ? transcreverAoVivo() : null
     gravador.ondataavailable = (e) => e.data.size && pedacos.push(e.data)
     gravador.onstop = async () => {
       fluxo.getTracks().forEach((t) => t.stop())
       setGravando(null)
       setPassados(0)
       const segundos = Math.round((Date.now() - inicio) / 1000)
+      const falado = transcricao?.parar() || null
       if (segundos < 1 || pedacos.length === 0) return
       const id = novoId()
       try {
         await guardarAudio(id, new Blob(pedacos, { type: gravador.mimeType }))
-        capturarAudio(id, segundos)
+        if (aoGravar) aoGravar(id, segundos, falado)
+        else capturarAudio(id, segundos)
       } catch {
         setAviso('Não deu para guardar o áudio neste navegador (janela anônima?).')
       }
@@ -76,7 +88,7 @@ export function GravarRecado() {
       ) : (
         <button type="button" onClick={comecar}>
           <Simbolo c="🎙" />
-          Gravar um recado
+          {rotulo}
         </button>
       )}
       {aviso && (

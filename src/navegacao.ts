@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export type Aba = 'agora' | 'planejar' | 'agenda' | 'caixa' | 'tarefas' | 'rotinas' | 'financas' | 'projetos' | 'historico' | 'ajustes'
+export type Aba = 'agora' | 'planejar' | 'agenda' | 'caixa' | 'tarefas' | 'rotinas' | 'notas' | 'financas' | 'projetos' | 'historico' | 'ajustes'
 
 /** Aba aberta (não persiste: o app sempre abre em Agora). Telas usam `ir` para levar a outra aba. */
 export const useNavegacao = create<{ aba: Aba; projetoAberto: string | null; ir: (aba: Aba, projetoId?: string) => void }>()(
@@ -24,6 +24,7 @@ export const ABA_DA_TELA: Record<Aba, Aba> = {
   tarefas: 'caixa',
   rotinas: 'caixa',
   projetos: 'caixa',
+  notas: 'notas',
   financas: 'financas',
   ajustes: 'ajustes',
 }
@@ -31,6 +32,7 @@ export const ABA_DA_TELA: Record<Aba, Aba> = {
 /** Seções que dá para desligar em Ajustes (D14). Em ação, Em espera e Ajustes ficam sempre. Desligar só esconde: os dados continuam. */
 export const OPCIONAIS: { id: Aba; nome: string; descricao: string }[] = [
   { id: 'agenda', nome: 'Agenda', descricao: 'compromissos, lembretes e Google Agenda' },
+  { id: 'notas', nome: 'Notas', descricao: 'anotações por texto ou voz, que podem virar tarefa ou projeto' },
   { id: 'financas', nome: 'Finanças', descricao: 'gastos, contas fixas e bancos' },
   { id: 'projetos', nome: 'Projetos', descricao: 'projetos com linha de chegada' },
   { id: 'historico', nome: 'Histórico', descricao: 'o que foi feito, o tempo gasto e o check-in' },

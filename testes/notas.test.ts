@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { blocos, lerNota, ordenarNotas, restoDaNota, tituloDaNota, trechos } from '../src/notas.ts'
+import type { Nota } from '../src/types.ts'
+
+const viraNota: [string, string][] = [
+  ['nota: senha do wi-fi é 1234', 'Senha do wi-fi é 1234'],
+  ['Nota ligar para o contador', 'Ligar para o contador'],
+  ['anotação - ideia para o site', 'Ideia para o site'],
+  ['Anotacao: reunião foi adiada', 'Reunião foi adiada'],
+  ['anotar que a chave está com a Ana', 'A chave está com a Ana'],
+  ['anota aí: placa ABC1D23', 'Placa ABC1D23'],
+  ['anote o ramal 204', 'O ramal 204'],
+  ['tomar nota: medida da janela 1,20 m', 'Medida da janela 1,20 m'],
+  ['nota mental, trocar o filtro', 'Trocar o filtro'],
+]
+
+for (const [texto, esperado] of viraNota) test(`vira nota: ${texto}`, () => assert.equal(lerNota(texto), esperado))
+
+const naoVira = [
+  'nota fiscal do mercado R$ 80',
+  'nota 10 na prova',
+  'nota de crédito do fornecedor',
+  'notas de aula',
+  'comprar bloco de notas',
+  'anotações da reunião',
+  'nota',
+  'nota:',
+  'pagar o boleto amanhã',
+]
+
+for (const texto of naoVira) test(`não vira nota: ${texto}`, () => assert.equal(lerNota(texto), null))
+
+test('título é a primeira linha com texto, sem as marcas', () => {
+  assert.equal(tituloDaNota('\n# Reunião de **segunda**\n- item'), 'Reunião de segunda')
+  assert.equal(tituloDaNota(''), '')
+  assert.equal(tituloDaNota('a'.repeat(100)).length, 80)
+})
+
+test('resto é o que vem depois do título, sem as marcas', () => {
+  assert.equal(restoDaNota('# Reunião\n\n- pauta\n- prazo\ntexto'), 'pauta\nprazo\ntexto')
+  assert.equal(restoDaNota('só uma linha'), '')
+})
+
+test('blocos: título, lista e parágrafo', () => {
+  assert.deepEqual(blocos('# Ata\n## Decisões\n- um\n* dois\n\nlinha 1\nlinha 2\n\noutro'), [
+    { tipo: 'titulo', nivel: 1, texto: 'Ata' },
+    { tipo: 'titulo', nivel: 2, texto: 'Decisões' },
+    { tipo: 'lista', itens: ['um', 'dois'] },
+    { tipo: 'paragrafo', texto: 'linha 1\nlinha 2' },
+    { tipo: 'paragrafo', texto: 'outro' },
+  ])
+})
+
+test('blocos: marcação que não é Markdown fica como texto', () => {
+  assert.deepEqual(blocos('<b>oi</b> #semespaço'), [{ tipo: 'paragrafo', texto: '<b>oi</b> #semespaço' }])
+})
+
+test('trechos em negrito', () => {
+  assert.deepEqual(trechos('antes **forte** depois'), [
+    { texto: 'antes ', forte: false },
+    { texto: 'forte', forte: true },
+    { texto: ' depois', forte: false },
+  ])
+  assert.deepEqual(trechos('sem nada'), [{ texto: 'sem nada', forte: false }])
+})
+
+test('ordem: fixadas primeiro, depois a mexida mais recente', () => {
+  const n = (id: string, criadoEm: number, extra: Partial<Nota> = {}): Nota => ({ id, texto: id, origem: 'texto', criadoEm, ...extra })
+  const ordem = ordenarNotas([n('velha', 1), n('nova', 5), n('editada', 2, { editadoEm: 9 }), n('fixa', 0, { fixada: true })]).map((x) => x.id)
+  assert.deepEqual(ordem, ['fixa', 'editada', 'nova', 'velha'])
+})

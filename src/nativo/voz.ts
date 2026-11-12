@@ -11,12 +11,14 @@ export type ComoDitar = 'nativo' | 'navegador' | 'windows' | null
 // A Web Speech API não está nos tipos do TypeScript; só o que é usado aqui.
 interface Reconhecedor {
   lang: string
+  continuous: boolean
   interimResults: boolean
   maxAlternatives: number
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
   onerror: ((e: { error: string }) => void) | null
   onend: (() => void) | null
   start(): void
+  stop(): void
 }
 type ConstrutorReconhecedor = new () => Reconhecedor
 
@@ -29,6 +31,60 @@ export function comoDitar(): ComoDitar {
   if (ehNativo()) return 'nativo'
   if (ehDesktop()) return 'windows'
   return reconhecedorDoNavegador() ? 'navegador' : null
+}
+
+/**
+ * Transcrição enquanto um áudio é gravado (nota de voz): devolve o que foi entendido até `parar`. Só no navegador
+ * com Web Speech API. No Android o reconhecimento do sistema e o gravador disputam o microfone, e no Windows o
+ * WebView2 não reconhece voz: nesses dois devolve null, e a nota fica com o áudio para a pessoa escrever o texto.
+ * É também aqui que entra, no futuro, a transcrição por um serviço com a chave da própria pessoa.
+ */
+export function transcreverAoVivo(): { parar: () => string } | null {
+  const Construtor = ehNativo() || ehDesktop() ? undefined : reconhecedorDoNavegador()
+  if (!Construtor) return null
+  let vivo = true
+  let anteriores = ''
+  let atual = ''
+  const r = new Construtor()
+  r.lang = 'pt-BR'
+  r.continuous = true
+  r.interimResults = false
+  r.maxAlternatives = 1
+  r.onresult = (e) => {
+    atual = Array.from(e.results, (x) => x[0]?.transcript.trim() ?? '')
+      .filter(Boolean)
+      .join(' ')
+  }
+  r.onerror = (e) => {
+    if (e.error !== 'no-speech') vivo = false
+  }
+  // O navegador encerra a escuta depois de um silêncio: recomeça enquanto a gravação segue.
+  r.onend = () => {
+    anteriores = [anteriores, atual].filter(Boolean).join(' ')
+    atual = ''
+    if (!vivo) return
+    try {
+      r.start()
+    } catch {
+      vivo = false
+    }
+  }
+  try {
+    r.start()
+  } catch {
+    return null
+  }
+  return {
+    parar: () => {
+      vivo = false
+      try {
+        r.stop()
+      } catch {
+        // Já tinha parado.
+      }
+      return [anteriores, atual].filter(Boolean).join(' ')
+    },
+  }
 }
 
 /** Erro com texto pronto para mostrar. */

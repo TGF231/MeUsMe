@@ -511,14 +511,21 @@ function Acessibilidade() {
           [
             ['confortavel', 'Confortável'],
             ['compacta', 'Compacta'],
+            ['larga', 'Larga'],
           ] as const
-        ).map(([v, nome]) => (
+        )
+          // Larga só existe na janela de computador: no toque os controles já têm o tamanho do dedo.
+          .filter(([v]) => v !== 'larga' || densidade === 'larga' || document.documentElement.dataset.layout === 'janela')
+          .map(([v, nome]) => (
           <BotaoInterruptor key={v} ligado={densidade === v} onClick={() => ajustar({ densidade: v })}>
             {nome}
           </BotaoInterruptor>
         ))}
       </div>
-      <p className="motivo">Compacta mostra mais de uma vez, com menos espaço entre os cartões. Vale só para este aparelho.</p>
+      <p className="motivo">
+        Compacta mostra mais de uma vez, com menos espaço entre os cartões. Larga, na janela de computador, aumenta controles e texto. Também muda
+        quantas notas cabem por linha. Vale só para este aparelho.
+      </p>
       <label className="check">
         <input type="checkbox" checked={soTexto} onChange={(e) => ajustar({ soTexto: e.target.checked })} />
         <span>

@@ -1,0 +1,268 @@
+import { useState } from 'react'
+import { BotaoVoz } from '../components/BotaoVoz'
+import { Simbolo } from '../components/Icone'
+import { Modal } from '../components/Modal'
+import { GravarRecado, OuvirRecado } from '../components/Recado'
+import { apagarComDesfazer } from '../desfazer'
+import { useNavegacao } from '../navegacao'
+import { blocos, ordenarNotas, restoDaNota, tituloDaNota, trechos } from '../notas'
+import { useStore } from '../store'
+import { useAvisos } from '../stores/config'
+import { useNotaAberta, useNotas } from '../stores/notas'
+import { Botao } from '../tema/megui-react.mjs'
+import type { Nota } from '../types'
+
+const relogio = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+
+function Trechos({ texto }: Readonly<{ texto: string }>) {
+  return (
+    <>
+      {trechos(texto).map((t, i) => (t.forte ? <b key={i}>{t.texto}</b> : <span key={i}>{t.texto}</span>))}
+    </>
+  )
+}
+
+/** A nota formatada: título, lista e parágrafo. Nada do texto vira HTML. */
+function NotaLida({ texto }: Readonly<{ texto: string }>) {
+  return (
+    <div className="nota-lida">
+      {blocos(texto).map((b, i) => {
+        if (b.tipo === 'lista')
+          return (
+            <ul key={i}>
+              {b.itens.map((item, j) => (
+                <li key={j}>
+                  <Trechos texto={item} />
+                </li>
+              ))}
+            </ul>
+          )
+        if (b.tipo === 'paragrafo')
+          return (
+            <p key={i}>
+              <Trechos texto={b.texto} />
+            </p>
+          )
+        // A janela já tem o título no topo: dentro da nota os títulos começam um nível abaixo.
+        const Titulo = (['h2', 'h3', 'h4'] as const)[b.nivel - 1]
+        return (
+          <Titulo key={i}>
+            <Trechos texto={b.texto} />
+          </Titulo>
+        )
+      })}
+    </div>
+  )
+}
+
+function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => void }>) {
+  const { atualizar, remover } = useNotas()
+  const projetos = useStore((s) => s.projetos)
+  const abertos = projetos.filter((p) => !p.concluidoEm)
+  const ir = useNavegacao((n) => n.ir)
+  const [texto, setTexto] = useState(nota.texto)
+  // Nota só com o áudio abre escrevendo: falta o texto.
+  const [editando, setEditando] = useState(!nota.texto)
+  const [chegada, setChegada] = useState<string | null>(null)
+  const [confirmando, setConfirmando] = useState(false)
+  const titulo = tituloDaNota(texto) || 'Nota de voz'
+  const anexada = abertos.some((p) => p.id === nota.projetoId) ? nota.projetoId! : ''
+
+  const guardar = () => {
+    if (texto.trim() !== nota.texto) atualizar(nota.id, { texto: texto.trim() })
+  }
+  const virarTarefa = () => {
+    guardar()
+    const id = useStore.getState().criarPasso(anexada || null, titulo, 2)
+    atualizar(nota.id, { virou: { tipo: 'passo', id } })
+    useAvisos.getState().mostrar('Tarefa criada', titulo, { acao: { rotulo: 'Desfazer', fazer: () => useStore.getState().removerPasso(id) } })
+    onFechar()
+  }
+  const virarProjeto = () => {
+    guardar()
+    const id = useStore.getState().criarProjeto(titulo, (chegada ?? '').trim())
+    atualizar(nota.id, { projetoId: id, virou: { tipo: 'projeto', id } })
+    onFechar()
+    ir('projetos', id)
+  }
+  const apagar = () => {
+    // Com áudio não há Desfazer (o áudio some junto): pede um segundo toque.
+    if (nota.audio) remover(nota.id)
+    else apagarComDesfazer(useNotas, 'notas', nota.id, titulo, () => remover(nota.id))
+    onFechar()
+  }
+
+  return (
+    <Modal
+      titulo="Nota"
+      onFechar={() => {
+        guardar()
+        onFechar()
+      }}
+    >
+      <div className="form">
+        {nota.audio && <OuvirRecado id={nota.id} segundos={nota.audio.segundos} />}
+        {editando ? (
+          <>
+            <label className="rotulo" htmlFor="nota-texto">
+              Texto da nota
+            </label>
+            <textarea id="nota-texto" rows={8} value={texto} onChange={(e) => setTexto(e.target.value)} />
+            <p className="motivo">Linha com # vira título, com - vira item de lista e **assim** fica em negrito.</p>
+          </>
+        ) : (
+          <NotaLida texto={texto} />
+        )}
+        <div className="linha">
+          {editando ? (
+            <Botao
+              variante="acento"
+              type="button"
+              onClick={() => {
+                guardar()
+                setEditando(false)
+              }}
+            >
+              Guardar
+            </Botao>
+          ) : (
+            <button type="button" onClick={() => setEditando(true)}>
+              Editar
+            </button>
+          )}
+          <button type="button" aria-pressed={Boolean(nota.fixada)} onClick={() => atualizar(nota.id, { fixada: !nota.fixada })}>
+            {nota.fixada ? 'Desafixar' : 'Fixar no topo'}
+          </button>
+        </div>
+
+        <label className="rotulo" htmlFor="nota-projeto">
+          Anexada ao projeto
+        </label>
+        <select id="nota-projeto" value={anexada} onChange={(e) => atualizar(nota.id, { projetoId: e.target.value || null })}>
+          <option value="">Nenhum</option>
+          {abertos.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.titulo}
+            </option>
+          ))}
+        </select>
+
+        {chegada === null ? (
+          <div className="linha">
+            <button type="button" onClick={virarTarefa} disabled={!texto.trim()}>
+              Virar tarefa
+            </button>
+            <button type="button" onClick={() => setChegada('')} disabled={!texto.trim()}>
+              Virar projeto
+            </button>
+          </div>
+        ) : (
+          <>
+            <label className="rotulo" htmlFor="nota-chegada">
+              Como saber que o projeto “{titulo}” terminou?
+            </label>
+            <input id="nota-chegada" value={chegada} onChange={(e) => setChegada(e.target.value)} placeholder="Ex.: proposta enviada ao cliente" />
+            <div className="linha">
+              <button type="button" onClick={virarProjeto} disabled={!chegada.trim()}>
+                Criar projeto
+              </button>
+              <button type="button" className="discreto" onClick={() => setChegada(null)}>
+                Cancelar
+              </button>
+            </div>
+          </>
+        )}
+
+        {nota.audio && !confirmando ? (
+          <button type="button" className="discreto" onClick={() => setConfirmando(true)}>
+            Apagar
+          </button>
+        ) : (
+          <button type="button" className="discreto" onClick={apagar}>
+            {nota.audio ? 'Apagar a nota e o áudio (não dá para desfazer)' : 'Apagar'}
+          </button>
+        )}
+      </div>
+    </Modal>
+  )
+}
+
+/** Cartão quadrado com o canto dobrado: o nome em cima, o miolo no meio e, embaixo, o que a nota tem de especial. */
+function Cartao({ nota, projeto, onAbrir }: Readonly<{ nota: Nota; projeto?: string; onAbrir: () => void }>) {
+  const rodape = [nota.fixada && 'fixada', nota.audio && `áudio de ${relogio(nota.audio.segundos)}`, projeto].filter(Boolean).join(' · ')
+  return (
+    <li>
+      <button type="button" className={`nota${nota.fixada ? ' fixada' : ''}`} onClick={onAbrir}>
+        <span className="nota-titulo">{tituloDaNota(nota.texto) || 'Nota de voz'}</span>
+        <span className="nota-corpo">{restoDaNota(nota.texto)}</span>
+        {rodape && <span className="nota-rodape">{rodape}</span>}
+      </button>
+    </li>
+  )
+}
+
+export function Notas() {
+  const { notas, criar } = useNotas()
+  const projetos = useStore((s) => s.projetos)
+  const { id: aberta, abrir } = useNotaAberta()
+  const [texto, setTexto] = useState('')
+  const nomeDoProjeto = new Map(projetos.filter((p) => !p.concluidoEm).map((p) => [p.id, p.titulo]))
+  const notaAberta = notas.find((n) => n.id === aberta)
+
+  return (
+    <section className="tela">
+      <form
+        className="cartao form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!texto.trim()) return
+          criar(texto)
+          setTexto('')
+        }}
+      >
+        <label className="rotulo" htmlFor="nova-nota">
+          Nova nota
+        </label>
+        <div className="linha">
+          <input id="nova-nota" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Ex.: senha do wi-fi da sala 3" />
+          {/* Falou, guardou: o ditado vira nota na hora, junto do que já estava escrito. */}
+          <BotaoVoz
+            onTexto={(falado) => {
+              criar([texto.trim(), falado].filter(Boolean).join(' '), { origem: 'ditado' })
+              setTexto('')
+            }}
+          />
+        </div>
+        <div className="linha">
+          <Botao variante="acento" type="submit">
+            Guardar nota
+          </Botao>
+          <GravarRecado
+            rotulo="Gravar nota de voz"
+            transcrever
+            aoGravar={(id, segundos, falado) => {
+              criar(falado ?? '', { id, origem: 'audio', audio: { segundos } })
+              // Sem transcrição neste aparelho: abre a nota para ouvir e escrever o texto.
+              if (!falado) abrir(id)
+            }}
+          />
+        </div>
+      </form>
+
+      {notas.length === 0 ? (
+        <p className="motivo">
+          <Simbolo c="·" />
+          Nenhuma nota ainda. Escreva acima, ou comece uma captura com “nota” ou “anotação”: ela vem direto para cá.
+        </p>
+      ) : (
+        <ul className="notas" aria-label="Notas">
+          {ordenarNotas(notas).map((n) => (
+            <Cartao key={n.id} nota={n} projeto={n.projetoId ? nomeDoProjeto.get(n.projetoId) : undefined} onAbrir={() => abrir(n.id)} />
+          ))}
+        </ul>
+      )}
+
+      {notaAberta && <NotaAberta key={notaAberta.id} nota={notaAberta} onFechar={() => abrir(null)} />}
+    </section>
+  )
+}

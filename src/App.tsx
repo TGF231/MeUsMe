@@ -23,6 +23,7 @@ import { Ajustes } from './screens/Ajustes'
 import { Caixa } from './screens/Caixa'
 import { Financas } from './screens/Financas'
 import { Historico } from './screens/Historico'
+import { Notas } from './screens/Notas'
 import { Projetos } from './screens/Projetos'
 import { Rotinas, Tarefas } from './screens/Tarefas'
 import { useStore } from './store'
@@ -46,14 +47,16 @@ const NOMES: Record<Aba, string> = {
   projetos: 'Projetos',
   tarefas: 'Tarefas',
   rotinas: 'Rotinas',
+  notas: 'Notas',
   historico: 'Histórico',
   ajustes: 'Ajustes',
 }
 
-// Só três abas: o que está em ação, o que espera ser organizado e o dinheiro, que tem subabas e ajustes próprios.
-const ABAS: { id: 'agora' | 'caixa' | 'financas'; nome: string }[] = [
+// Quatro abas: o que está em ação, o que espera ser organizado, as notas e o dinheiro, que tem subabas e ajustes próprios.
+const ABAS: { id: 'agora' | 'caixa' | 'notas' | 'financas'; nome: string }[] = [
   { id: 'agora', nome: 'Em ação' },
   { id: 'caixa', nome: 'Em espera' },
+  { id: 'notas', nome: 'Notas' },
   { id: 'financas', nome: 'Finanças' },
 ]
 
@@ -247,7 +250,7 @@ function CapturaRapida({ onFechar, comVoz = false }: { onFechar: () => void; com
             <BotaoVoz
               iniciar={comVoz}
               onTexto={(falado) => {
-                void organizar([texto.trim(), falado].filter(Boolean).join(' '))
+                void organizar([texto.trim(), falado].filter(Boolean).join(' '), true)
                 onFechar()
               }}
             />
@@ -439,6 +442,7 @@ export default function App() {
           {aba === 'planejar' && <Planejar />}
           {aba === 'agenda' && <Agenda />}
           {aba === 'caixa' && <Caixa />}
+          {aba === 'notas' && <Notas />}
           {aba === 'financas' && <Financas />}
           {aba === 'tarefas' && <Tarefas />}
           {aba === 'rotinas' && <Rotinas />}

@@ -50,8 +50,11 @@ interface Estado {
   assinaturasOk: string[]
   /** Marcos raros na comemoração do passo (D12). Sincroniza. */
   marcos: boolean
-  /** Menos espaço entre e dentro dos cartões (D17). Não sincroniza: depende da tela. */
-  densidade: 'confortavel' | 'compacta'
+  /**
+   * Compacta: menos espaço entre e dentro dos cartões (D17). Larga: controles e texto maiores, só na janela de
+   * computador. Não sincroniza: depende da tela.
+   */
+  densidade: 'confortavel' | 'compacta' | 'larga'
   /** Menu de seções só com texto, sem os ícones (D17). Não sincroniza: depende da tela. */
   soTexto: boolean
 
