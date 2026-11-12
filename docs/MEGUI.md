@@ -35,15 +35,17 @@ ficaram iguais. As mudanças, pedidas a partir do SPED Tables:
 
 - **Faixas (menu da aba, sub-abas de Finanças, dias da Agenda):** continuam de ponta a ponta e quebrando em linhas
   (pedidos 2 e 3). A pintura passa a ser a do MegUI: a faixa é uma banda só em `megui-surface-2`, cada item é rótulo
-  solto e o aberto é a marca de fundo com peso forte. Saiu a linha de acento embaixo do item aberto.
-- **Barra de baixo no celular:** o marcador continua subindo para fora (pedido 4). A cor passa a ser a marca de fundo
-  (`megui-border`, a mesma da linha de cima da barra), sem a borda de acento. O acento fica só no botão de captura,
-  como manda a lei 3.
+  solto. O aberto **não** usa a marca cinza (`megui-border`) da aba ativa do MegUI: no uso ela leu como item apagado.
+  Usa os dois sinais de seleção (fundo `megui-accent-soft` e contorno `megui-accent-linha`) com peso forte, a forma
+  do interruptor ligado. As abas de seção da janela de computador (`.mg-aba`) recebem a mesma pintura.
+- **Barra de baixo no celular:** o marcador continua subindo para fora (pedido 4), com fundo `megui-accent-soft`,
+  linha `megui-accent-linha` em cima e dos lados e o ícone na cor da linha. O preenchimento de acento fica só no
+  botão de captura, como manda a lei 3.
 - **Campos:** preenchimento sem contorno em repouso, contorno no hover, anel no foco; `textarea` mantém o contorno.
   As medidas de toque (44px, texto de 16px, anel de 2px) continuam as do MeUsMe.
 - **Botões secundários:** só contorno. O preenchimento fica para Guardar, Começar e Capturar.
 - **Botão de ícone (busca, ajustes):** hover só de fundo.
-- **Janela de computador:** usa a folha nova sem adaptação; as abas de seção já saem como marca de fundo.
+- **Janela de computador:** usa a folha nova; só a aba de seção ativa é repintada em `src/index.css`, como acima.
 
 ## 4. Propostas para a definição do MegUI
 
@@ -74,6 +76,9 @@ cor; as medidas novas estão marcadas.
 
 ## 5. O que ainda diverge
 
+- **Aba ativa.** O MegUI (e o SPED Tables, §5 das diretrizes) usa pílula cinza em `megui-border`. O MeUsMe usa
+  `megui-accent-soft` com linha `megui-accent-linha`. Proposta para o sistema: uma variante "aba de navegação
+  principal" com os dois sinais de seleção, para apps com poucas abas em que a aberta precisa de destaque.
 - **Cartão.** O MegUI não tem cartão; agrupa com `Grupo` ou com a faixa. No toque o MeUsMe mantém `.cartao` (fundo
   `megui-surface`, contorno de 1px, sem sombra). Na janela de computador o cartão já vira `Grupo`.
 - **Título no conteúdo.** No celular o topo mostra a marca e não há barra de título; a lei 1 só vale na janela.

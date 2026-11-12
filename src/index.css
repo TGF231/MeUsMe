@@ -524,15 +524,29 @@ textarea.nota-passo {
 
 /*
  * Aba aberta como marcador de livro: sobe para fora da barra, emendada nela por baixo. A barra não engrossa; só a
- * aba aberta passa da linha de cima. A cor é a da marca de fundo da aba ativa do MegUI (a mesma da linha de cima da
- * barra) com peso forte: o acento fica só na ação primária.
+ * aba aberta passa da linha de cima. Leva os dois sinais de seleção do MegUI: fundo de acento suave e linha de
+ * acento em cima e dos lados, com peso forte e o ícone na cor da linha. O preenchimento de acento continua só na
+ * ação primária.
  */
 .abas button.ativo {
   color: var(--texto);
-  background: var(--borda);
+  background: var(--acento-leve);
   font-weight: var(--peso-forte);
   margin-top: -18px;
+  border: 1px solid var(--acento-linha);
+  border-bottom: 0;
   border-radius: var(--raio) var(--raio) 0 0;
+}
+
+/* Aba aberta maior que as outras: texto no corpo do MegUI e ícone um degrau acima na escala de espaço. */
+.abas button.ativo {
+  font-size: var(--megui-tipo-corpo);
+}
+
+.abas button.ativo svg {
+  color: var(--acento-linha);
+  width: var(--megui-esp-8);
+  height: var(--megui-esp-8);
 }
 
 .contador {
@@ -772,13 +786,23 @@ input.mini {
   flex-basis: 76px;
 }
 
-/* A tela aberta é uma marca de fundo com peso forte, como a aba ativa do MegUI: sem caixa e sem linha de acento. */
+/*
+ * A tela aberta usa os dois sinais de seleção do MegUI (fundo de acento suave e linha de acento) com peso forte, a
+ * mesma forma do interruptor ligado. A marca cinza da aba ativa lia como item apagado; aqui a aberta precisa saltar.
+ * Vale também para as abas de seção da janela de computador (.mg-aba), que vêm da folha do MegUI.
+ */
 .menu-aba > [aria-current='page'],
 .sub-abas > [aria-selected='true'],
-.dias > [aria-pressed='true'] {
-  background: var(--borda);
+.dias > [aria-pressed='true'],
+:root .mg-aba[aria-selected='true'] {
+  background: var(--acento-leve);
+  border-color: var(--acento-linha);
   color: var(--texto);
   font-weight: var(--peso-forte);
+}
+
+:root .mg-aba[aria-selected='true'] {
+  box-shadow: inset 0 0 0 1px var(--acento-linha);
 }
 
 .situacao {
