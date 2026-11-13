@@ -486,6 +486,12 @@ function Secoes() {
   )
 }
 
+const DENSIDADES = [
+  ['confortavel', 'Confortável'],
+  ['compacta', 'Compacta'],
+  ['larga', 'Larga'],
+] as const
+
 function Acessibilidade() {
   const { tamanhoTexto, alvosGrandes, avisosFicam, contrasteAlto, densidade, soTexto, ajustar } = useConfig()
   return (
@@ -508,20 +514,14 @@ function Acessibilidade() {
         Densidade
       </p>
       <div className="segmentado" role="group" aria-labelledby="densidade">
-        {(
-          [
-            ['confortavel', 'Confortável'],
-            ['compacta', 'Compacta'],
-            ['larga', 'Larga'],
-          ] as const
-        )
+        {DENSIDADES
           // Larga só existe na janela de computador: no toque os controles já têm o tamanho do dedo.
           .filter(([v]) => v !== 'larga' || densidade === 'larga' || document.documentElement.dataset.layout === 'janela')
           .map(([v, nome]) => (
-          <BotaoInterruptor key={v} ligado={densidade === v} onClick={() => ajustar({ densidade: v })}>
-            {nome}
-          </BotaoInterruptor>
-        ))}
+            <BotaoInterruptor key={v} ligado={densidade === v} onClick={() => ajustar({ densidade: v })}>
+              {nome}
+            </BotaoInterruptor>
+          ))}
       </div>
       <p className="motivo">
         Compacta mostra mais de uma vez, com menos espaço entre os cartões. Larga, na janela de computador, aumenta controles e texto. Também muda
