@@ -14,13 +14,15 @@ import { diasDesde, paradas } from '../calculos'
 import { apagarComDesfazer } from '../desfazer'
 import { dividirEmItens } from '../dividir'
 import { useStore } from '../store'
-import { useConfig } from '../stores/config'
+import { useConfig, useAvisos } from '../stores/config'
 import { useFinancas } from '../stores/financas'
 import { useMotor } from '../stores/motor'
 import type { Classe } from '../motor/regras'
 import type { Captura } from '../types'
 import { dataISO, reais } from '../util'
 import { Botao } from '../tema/megui-react.mjs'
+import { useNotas } from '../stores/notas'
+import { comMaiuscula } from '../notas'
 
 type Modo =
   | { tipo: 'passo'; projetoId: string | null }
@@ -148,6 +150,26 @@ function AcoesDaCaptura({ ctx }: Readonly<{ ctx: Contexto }>) {
     aprender('ideia')
     resolver()
   }
+  const comNotas = !useConfig((c) => c.modulosDesligados).includes('notas')
+  // Vira nota com o mesmo id: o recado de voz leva o áudio junto (src/audios.ts guarda pelo id), sem apagar nada.
+  const nota = () => {
+    useNotas.getState().criar(captura.audio ? '' : comMaiuscula(captura.texto), {
+      id: captura.id,
+      origem: captura.audio ? 'audio' : 'texto',
+      ...(captura.audio && { audio: captura.audio }),
+    })
+    useStore.setState((x) => ({ capturas: x.capturas.filter((c) => c.id !== captura.id) }))
+    useAvisos.getState().mostrar('Virou nota', captura.audio ? 'Recado de voz, com o áudio' : comMaiuscula(captura.texto).slice(0, 80), {
+      acao: {
+        rotulo: 'Desfazer',
+        // Desfaz sem apagar o áudio: ele volta a ser da captura, que tem o mesmo id.
+        fazer: () => {
+          useNotas.setState((x) => ({ notas: x.notas.filter((n) => n.id !== captura.id) }))
+          useStore.setState((x) => (x.capturas.some((c) => c.id === captura.id) ? {} : { capturas: [captura, ...x.capturas] }))
+        },
+      },
+    })
+  }
 
   const SUGESTOES: Partial<Record<Classe, [string, () => void]>> = {
     lembrete: ['Parece um lembrete', () => setModo({ tipo: 'lembrete' })],
@@ -207,6 +229,7 @@ function AcoesDaCaptura({ ctx }: Readonly<{ ctx: Contexto }>) {
         {sugestao !== 'compromisso' && <button onClick={() => setModo({ tipo: 'evento' })}>Compromisso</button>}
         {sugestao !== 'lembrete' && <button onClick={() => setModo({ tipo: 'lembrete' })}>Lembrete</button>}
         {!captura.audio && sugestao !== 'ideia' && <button onClick={ideia}>É só uma ideia</button>}
+        {comNotas && <button onClick={nota}>Guardar como nota</button>}
         <button
           className="discreto"
           onClick={() =>
