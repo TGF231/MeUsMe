@@ -253,37 +253,40 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
             }}
           />
         )}
-        {!editando && (andamentoDaNota(texto)?.feitos ?? 0) > 0 && (
-          <button
-            type="button"
-            className="discreto"
-            onClick={() => {
-              const antes = texto
-              gravarAgora(tirarFeitos(texto))
-              useAvisos.getState().mostrar('Feitos tirados da nota', titulo, {
-                // Volta pela loja: a nota aberta (ou o cartão) acompanha.
-                acao: { rotulo: 'Desfazer', fazer: () => atualizar(nota.id, { texto: antes.trim() }) },
-              })
-            }}
-          >
-            Tirar os feitos
-          </button>
-        )}
+        {/* Ações da lista de marcar, juntas numa fileira logo abaixo dela. */}
         {!editando && andamentoDaNota(texto) && (
-          <button
-            type="button"
-            className="discreto"
-            onClick={() => {
-              // Cópia nova, desmarcada; a original fica como está (o registro do que já foi feito).
-              const id = useNotas.getState().criar(desmarcarTudo(texto), { origem: 'texto', ...(anexada && { projetoId: anexada }) })
-              useNotaAberta.getState().abrir(id)
-              useAvisos.getState().mostrar('Cópia criada', `${titulo}, com tudo desmarcado`, {
-                acao: { rotulo: 'Desfazer', fazer: () => useNotas.getState().remover(id) },
-              })
-            }}
-          >
-            Usar de novo (cópia desmarcada)
-          </button>
+          <div className="linha">
+            {(andamentoDaNota(texto)?.feitos ?? 0) > 0 && (
+              <button
+                type="button"
+                className="discreto"
+                onClick={() => {
+                  const antes = texto
+                  gravarAgora(tirarFeitos(texto))
+                  useAvisos.getState().mostrar('Feitos tirados da nota', titulo, {
+                    // Volta pela loja: a nota aberta (ou o cartão) acompanha.
+                    acao: { rotulo: 'Desfazer', fazer: () => atualizar(nota.id, { texto: antes.trim() }) },
+                  })
+                }}
+              >
+                Tirar os feitos
+              </button>
+            )}
+            <button
+              type="button"
+              className="discreto"
+              onClick={() => {
+                // Cópia nova, desmarcada; a original fica como está (o registro do que já foi feito).
+                const id = useNotas.getState().criar(desmarcarTudo(texto), { origem: 'texto', ...(anexada && { projetoId: anexada }) })
+                useNotaAberta.getState().abrir(id)
+                useAvisos.getState().mostrar('Cópia criada', `${titulo}, com tudo desmarcado`, {
+                  acao: { rotulo: 'Desfazer', fazer: () => useNotas.getState().remover(id) },
+                })
+              }}
+            >
+              Usar de novo
+            </button>
+          </div>
         )}
         <div className="linha">
           {editando ? (
