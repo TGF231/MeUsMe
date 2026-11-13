@@ -319,12 +319,12 @@ export default function App() {
   useAgendador()
   useSincronizacao()
 
-  // Ctrl+Espaço abre a captura rápida (com Shift, já como nota); Ctrl+Z desfaz o que o motor acabou de criar.
+  // Ctrl+Espaço abre a captura rápida (com Shift, ou na aba Notas, já como nota); Ctrl+Z desfaz o que o motor acabou de criar.
   useEffect(() => {
     const atalho = (e: KeyboardEvent) => {
       if (e.ctrlKey && e.code === 'Space') {
         e.preventDefault()
-        setParaNota(e.shiftKey && !useConfig.getState().modulosDesligados.includes('notas'))
+        setParaNota((e.shiftKey || useNavegacao.getState().aba === 'notas') && !useConfig.getState().modulosDesligados.includes('notas'))
         setCapturando(true)
       } else if (e.ctrlKey && e.code === 'KeyK') {
         // Ctrl+K: buscar em tudo (V07).
@@ -431,6 +431,13 @@ export default function App() {
     if (desligados.includes(aba)) setAba('agora')
   }, [aba, desligados, setAba])
 
+  // Botão + e "Capturar": na aba Notas, quem toca quer anotar, então a captura já abre como nota.
+  const abrirCaptura = () => {
+    setParaNota(aba === 'notas')
+    setCapturando(true)
+  }
+  const capturaRotulo = aba === 'notas' ? 'Nova nota' : 'Captura rápida'
+
   const nomeDaAba = NOMES[aba]
   // A aba que acende na faixa: Agenda acende Em ação, Projetos acende Em espera.
   const abaAcesa = ABA_DA_TELA[aba]
@@ -530,7 +537,7 @@ export default function App() {
             <aside aria-label="Captura rápida">
               <AcaoPrimaria
                 icone={<Icone nome="capturar" tamanho={20} />}
-                onClick={() => setCapturando(true)}
+                onClick={abrirCaptura}
                 title="Captura rápida (Ctrl+Espaço)"
                 aria-keyshortcuts="Control+Space"
               >
@@ -569,7 +576,7 @@ export default function App() {
           Pular para o conteúdo
         </a>
         <p className="marca">MeUsMe</p>
-        <Botao variante="acento" className="nav-capturar" onClick={() => setCapturando(true)} title="Captura rápida (Ctrl+Espaço)">
+        <Botao variante="acento" className="nav-capturar" onClick={abrirCaptura} title={`${capturaRotulo} (Ctrl+Espaço)`}>
           <span aria-hidden="true">+</span> Capturar <kbd>Ctrl+Espaço</kbd>
         </Botao>
         {abas.map((a, i) => (
@@ -638,7 +645,7 @@ export default function App() {
       <Avisos />
 
       {/* No celular não há Ctrl+Espaço: o leitor de tela não precisa anunciar um atalho que não existe ali. */}
-      <button className="fab" aria-label={ehAndroid() ? 'Captura rápida' : 'Captura rápida (Ctrl+Espaço)'} title="Captura rápida (Ctrl+Espaço)" onClick={() => setCapturando(true)}>
+      <button className="fab" aria-label={ehAndroid() ? capturaRotulo : `${capturaRotulo} (Ctrl+Espaço)`} title={`${capturaRotulo} (Ctrl+Espaço)`} onClick={abrirCaptura}>
         +
       </button>
 
