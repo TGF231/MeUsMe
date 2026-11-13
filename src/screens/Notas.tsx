@@ -255,6 +255,22 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
           <button type="button" onClick={() => atualizar(nota.id, { fixada: !nota.fixada })}>
             {nota.fixada ? 'Desafixar' : 'Fixar no topo'}
           </button>
+          {!editando && texto.trim() && (
+            <button
+              type="button"
+              className="discreto"
+              onClick={() =>
+                void navigator.clipboard
+                  ?.writeText(texto.trim())
+                  .then(
+                    () => useAvisos.getState().mostrar('Texto copiado', 'Cole onde quiser: mensagem, e-mail ou outro app.'),
+                    () => useAvisos.getState().mostrar('Não deu para copiar', 'Abra a nota em Editar e copie pelo campo.'),
+                  )
+              }
+            >
+              Copiar texto
+            </button>
+          )}
         </div>
 
         <label className="rotulo" htmlFor="nota-projeto">
