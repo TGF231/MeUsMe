@@ -28,7 +28,7 @@ chega sem texto e abre para a pessoa ouvir e ditar. No Windows (WebView2) não h
 
 ## 3. Como a IA entra (quando entrar)
 
-Uma interface só, em `src/ia/` (ainda não existe), que as telas chamam sem saber quem responde:
+Uma interface só, em `src/ia/provedor.ts`, que as telas chamam sem saber quem responde. Hoje ela tem só a transcrição e o provedor "aparelho"; a forma final pensada é esta:
 
 ```ts
 interface Provedor {
@@ -73,5 +73,5 @@ estado e a fila com tantos trabalhadores quanto a demanda pedir.
 
 1. Calibrar `lerNota` com o que a pessoa realmente diz (os testes em `testes/notas.test.ts` são de exemplo).
 2. Testar a nota de voz num Android real.
-3. Criar `src/ia/` com a implementação "aparelho" atrás da interface, sem mudar comportamento.
+3. ~~Criar `src/ia/` com a implementação "aparelho" atrás da interface.~~ Feito: a nota de voz já transcreve por `provedorAtual()`.
 4. Campo de chave do cliente em Ajustes, com o provedor escolhido.

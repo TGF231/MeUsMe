@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { guardarAudio, lerAudio } from '../audios'
-import { transcreverAoVivo } from '../nativo/voz'
+import { provedorAtual } from '../ia/provedor'
 import { useStore } from '../store'
 import { novoId } from '../util'
 import { Simbolo } from './Icone'
@@ -17,7 +17,7 @@ interface PropsGravar {
   /** Recebe o id com que o áudio foi guardado. Sem isto, o recado vai para a Caixa. */
   aoGravar?: (id: string, segundos: number, falado: string | null) => void
   rotulo?: string
-  /** Tenta transcrever enquanto grava (só onde o aparelho deixa: ver transcreverAoVivo em src/nativo/voz.ts). */
+  /** Tenta transcrever enquanto grava (pelo provedor em uso, src/ia/provedor.ts; hoje, só onde o aparelho deixa). */
   transcrever?: boolean
 }
 
@@ -56,7 +56,7 @@ export function GravarRecado({ aoGravar, rotulo = 'Gravar um recado', transcreve
     const gravador = new MediaRecorder(fluxo)
     const pedacos: Blob[] = []
     const inicio = Date.now()
-    const transcricao = transcrever ? transcreverAoVivo() : null
+    const transcricao = transcrever ? provedorAtual().transcreverAoVivo() : null
     gravador.ondataavailable = (e) => e.data.size && pedacos.push(e.data)
     gravador.onstop = async () => {
       fluxo.getTracks().forEach((t) => t.stop())
