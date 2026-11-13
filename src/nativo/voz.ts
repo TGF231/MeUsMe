@@ -1,5 +1,5 @@
 import { SpeechRecognition } from '@capacitor-community/speech-recognition'
-import { ehDesktop, ehNativo } from './plataforma'
+import { ehDesktop, ehNativo } from './plataforma.ts'
 
 /**
  * Ditado. No Android usa o reconhecimento de voz do sistema (diálogo do Google; em alguns aparelhos
@@ -39,12 +39,14 @@ export function comoDitar(): ComoDitar {
  * WebView2 não reconhece voz: nesses dois devolve null, e a nota fica com o áudio para a pessoa escrever o texto.
  * É também aqui que entra, no futuro, a transcrição por um serviço com a chave da própria pessoa.
  */
-export function transcreverAoVivo(): { parar: () => string } | null {
+export function transcreverAoVivo(): { parar: () => Promise<string> } | null {
   const Construtor = ehNativo() || ehDesktop() ? undefined : reconhecedorDoNavegador()
   if (!Construtor) return null
   let vivo = true
   let anteriores = ''
   let atual = ''
+  // Quem espera o fim da escuta, depois de parar: a última frase só chega depois do stop().
+  let aoTerminar: (() => void) | null = null
   const r = new Construtor()
   r.lang = 'pt-BR'
   r.continuous = true
@@ -62,7 +64,7 @@ export function transcreverAoVivo(): { parar: () => string } | null {
   r.onend = () => {
     anteriores = [anteriores, atual].filter(Boolean).join(' ')
     atual = ''
-    if (!vivo) return
+    if (!vivo) return aoTerminar?.()
     try {
       r.start()
     } catch {
@@ -74,16 +76,26 @@ export function transcreverAoVivo(): { parar: () => string } | null {
   } catch {
     return null
   }
+  const juntar = () => [anteriores, atual].filter(Boolean).join(' ')
   return {
-    parar: () => {
-      vivo = false
-      try {
-        r.stop()
-      } catch {
-        // Já tinha parado.
-      }
-      return [anteriores, atual].filter(Boolean).join(' ')
-    },
+    // Espera o fim da escuta, com limite: se o navegador não avisar, fica o que já chegou.
+    parar: () =>
+      new Promise<string>((resolve) => {
+        const pronto = () => {
+          clearTimeout(limite)
+          resolve(juntar())
+        }
+        const limite = setTimeout(pronto, 2000)
+        aoTerminar = pronto
+        const jaParado = !vivo
+        vivo = false
+        if (jaParado) return pronto()
+        try {
+          r.stop()
+        } catch {
+          pronto()
+        }
+      }),
   }
 }
 

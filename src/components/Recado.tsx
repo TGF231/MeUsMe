@@ -63,7 +63,7 @@ export function GravarRecado({ aoGravar, rotulo = 'Gravar um recado', transcreve
       setGravando(null)
       setPassados(0)
       const segundos = Math.round((Date.now() - inicio) / 1000)
-      const falado = transcricao?.parar() || null
+      const falado = (await transcricao?.parar()) || null
       if (segundos < 1 || pedacos.length === 0) return
       const id = novoId()
       try {
