@@ -275,3 +275,9 @@ export function modeloDeAta(hoje: string): string {
   const [a, m, d] = hoje.split('-')
   return ['# Reunião de ' + `${d}/${m}/${a}`, '## Participantes', '- ', '## Decisões', '- ', '## Encaminhamentos', '- [ ] '].join('\n')
 }
+
+/** O nome da nota para mostrar: o título, ou, na nota de voz ainda sem texto, "Nota de voz de 13/11". */
+export function nomeDaNota(n: Pick<Nota, 'texto' | 'criadoEm'>, limite = 80): string {
+  const dia = new Date(n.criadoEm).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+  return tituloDaNota(n.texto, limite) || `Nota de voz de ${dia}`
+}

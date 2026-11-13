@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { alternarItem, andamentoDaNota, blocos, continuarLista, desmarcarTudo, emTopicos, modeloDeAta, tirarFeitos, filtrarNotas, formatar, itensDaNota, lerNota, ordenarNotas, restoDaNota, tituloDaNota, trechos } from '../src/notas.ts'
+import { nomeDaNota, alternarItem, andamentoDaNota, blocos, continuarLista, desmarcarTudo, emTopicos, modeloDeAta, tirarFeitos, filtrarNotas, formatar, itensDaNota, lerNota, ordenarNotas, restoDaNota, tituloDaNota, trechos } from '../src/notas.ts'
 import type { Nota } from '../src/types.ts'
 
 const viraNota: [string, string][] = [
@@ -180,4 +180,9 @@ test('em tópicos: abreviação não corta a frase', () => {
 
 test('em tópicos: ponto seguido de minúscula não é fim de frase', () => {
   assert.equal(emTopicos('Lista. comprar pão. Ligar'), '# Lista. comprar pão\n- Ligar')
+})
+
+test('nome da nota de voz sem texto leva o dia', () => {
+  assert.equal(nomeDaNota({ texto: '', criadoEm: new Date(2026, 10, 13, 10).getTime() }), 'Nota de voz de 13/11')
+  assert.equal(nomeDaNota({ texto: '# Mercado', criadoEm: 0 }), 'Mercado')
 })

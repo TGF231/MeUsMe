@@ -7,7 +7,7 @@ import { GravarRecado, OuvirRecado } from '../components/Recado'
 import { apagarComDesfazer } from '../desfazer'
 import { useNavegacao } from '../navegacao'
 import { ehAndroid } from '../nativo/plataforma'
-import { NOTAS_PARA_FILTRAR, alternarItem, andamentoDaNota, blocos, continuarLista, desmarcarTudo, emTopicos, modeloDeAta, tirarFeitos, comMaiuscula, formatar, filtrarNotas, itensDaNota, ordenarNotas, restoDaNota, tituloDaNota, trechos, type Formato } from '../notas'
+import { nomeDaNota, NOTAS_PARA_FILTRAR, alternarItem, andamentoDaNota, blocos, continuarLista, desmarcarTudo, emTopicos, modeloDeAta, tirarFeitos, comMaiuscula, formatar, filtrarNotas, itensDaNota, ordenarNotas, restoDaNota, trechos, type Formato } from '../notas'
 import { useStore } from '../store'
 import { useAgenda } from '../stores/agenda'
 import { useAvisos, useConfig } from '../stores/config'
@@ -171,7 +171,7 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
   const [confirmando, setConfirmando] = useState(false)
   const [lembrando, setLembrando] = useState(false)
   const comAgenda = !useConfig((c) => c.modulosDesligados).includes('agenda')
-  const titulo = tituloDaNota(texto) || 'Nota de voz'
+  const titulo = nomeDaNota({ texto, criadoEm: nota.criadoEm })
   const anexada = abertos.some((p) => p.id === nota.projetoId) ? nota.projetoId! : ''
   const virou = useVirou(nota)
 
@@ -529,7 +529,7 @@ function Cartao({ nota, projeto, onAbrir }: Readonly<{ nota: Nota; projeto?: str
   return (
     <li>
       <button type="button" className={`nota${nota.fixada ? ' fixada' : ''}`} onClick={onAbrir}>
-        <span className="nota-titulo">{tituloDaNota(nota.texto) || 'Nota de voz'}</span>
+        <span className="nota-titulo">{nomeDaNota(nota)}</span>
         <span className="nota-corpo">
           <CorpoDoCartao texto={restoDaNota(nota.texto)} />
         </span>

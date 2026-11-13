@@ -1,4 +1,4 @@
-import { ordenarNotas, tituloDaNota } from './notas.ts'
+import { nomeDaNota, ordenarNotas } from './notas.ts'
 import type { Captura, Categoria, Conta, Evento, Ideia, Lembrete, Nota, Passo, Projeto, Transacao } from './types'
 import { dataISO } from './util.ts'
 
@@ -44,7 +44,7 @@ export function paraMarkdown(d: { projetos: Projeto[]; passos: Passo[]; capturas
 export function notasParaMarkdown(d: { notas: Nota[]; projetos: Projeto[] }, hoje: string) {
   const partes = [`# Notas do MeUsMe\n\nExportadas em ${dataBR(hoje)}.`]
   for (const n of ordenarNotas(d.notas)) {
-    const titulo = tituloDaNota(n.texto, 200) || 'Nota de voz'
+    const titulo = nomeDaNota(n, 200)
     const linhas = n.texto.split('\n')
     // A primeira linha com texto já é o título da seção.
     const primeira = linhas.findIndex((l) => l.trim())

@@ -7,7 +7,7 @@ import { BarraProgresso } from '../components/Progresso'
 import { PontosEditaveis } from '../components/SeletorEnergia'
 import { TempoGasto } from '../components/TempoGasto'
 import { useNavegacao } from '../navegacao'
-import { ordenarNotas, tituloDaNota } from '../notas'
+import { nomeDaNota, ordenarNotas, tituloDaNota } from '../notas'
 import { useNotaAberta, useNotas } from '../stores/notas'
 import { apagarComDesfazer } from '../desfazer'
 import { minutosDoPasso, pendentes, useStore } from '../store'
@@ -350,7 +350,7 @@ function Detalhe({ id, onVoltar }: { id: string; onVoltar: () => void }) {
               {ordenarNotas(notas).map((n) => (
                 <div key={n.id} className="cartao linha entre">
                   <span>
-                    {tituloDaNota(n.texto) || 'Nota de voz'}
+                    {nomeDaNota(n)}
                     {n.arquivada && <span className="motivo"> · arquivada</span>}
                   </span>
                   <button

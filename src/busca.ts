@@ -1,5 +1,5 @@
 import type { Aba } from './navegacao.ts'
-import { restoDaNota, tituloDaNota } from './notas.ts'
+import { nomeDaNota, restoDaNota } from './notas.ts'
 import type { Captura, Evento, Ideia, Lembrete, Nota, Passo, Projeto, Transacao } from './types'
 
 /**
@@ -71,7 +71,7 @@ export function buscar(f: Fontes, termo: string, desligados: Aba[] = [], limite 
       r.push({
         chave: `nota:${n.id}`,
         tipo: n.arquivada ? 'Nota arquivada' : 'Nota',
-        texto: tituloDaNota(n.texto) || 'Nota de voz',
+        texto: nomeDaNota(n),
         detalhe: restoDaNota(n.texto).split('\n')[0] || undefined,
         aba: 'notas',
         quando: n.editadoEm ?? n.criadoEm,
