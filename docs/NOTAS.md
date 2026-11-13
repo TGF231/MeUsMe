@@ -8,7 +8,7 @@ em equipe sem reescrever as telas.
 | Peça | Onde | O que faz |
 |---|---|---|
 | Nota | `src/types.ts` (`Nota`), `src/stores/notas.ts` | Texto em Markdown simples, origem, autor (vazio), áudio, projeto anexado, fixada, arquivada, o que virou (tarefa, projeto ou lembrete). Sincroniza como `notas.notas`; entra no backup (`meusme-notas`). |
-| Regras | `src/notas.ts` | "nota"/"anotação" na captura (`lerNota`), título e resto do cartão, Markdown em blocos (sem HTML), itens de lista e de marcar (`- [ ]`, `alternarItem`, `tirarFeitos`, `andamentoDaNota`), barra de formatação (`formatar`), Enter que continua a lista (`continuarLista`), filtro. |
+| Regras | `src/notas.ts` | "nota"/"anotação" na captura (`lerNota`), título e resto do cartão, Markdown em blocos (sem HTML), itens de lista e de marcar (`- [ ]`, `alternarItem`, `tirarFeitos`, `andamentoDaNota`), barra de formatação (`formatar`), Enter que continua a lista (`continuarLista`), tópicos (`emTopicos`), modelo de ata (`modeloDeAta`), filtro. |
 | Tela | `src/screens/Notas.tsx` | Cartões de canto dobrado, nota aberta, virar tarefa, projeto (os itens que faltam viram passos) ou lembrete, anexar a projeto, fixar, arquivar, copiar o texto. |
 | Captura | `src/motor/executar.ts`, `src/components/JanelaCaptura.tsx`, `src/screens/Caixa.tsx` | "nota: …" não passa pelo motor: vira nota com Desfazer. Ctrl+Shift+Espaço (computador), "Nova nota" na bandeja do Windows e o atalho "Nota por voz" (Android) abrem a captura já como nota. Item de Para organizar tem "Guardar como nota". |
 | Voz | `src/nativo/voz.ts`, `src/ia/provedor.ts` | `ditar` (frase curta, todas as plataformas menos o Windows) e `transcreverAoVivo` (só navegador), pedida pelo provedor em uso. |
@@ -16,6 +16,9 @@ em equipe sem reescrever as telas.
 
 Limite conhecido: no Android o reconhecimento do sistema e o gravador disputam o microfone, então a nota de voz
 chega sem texto e abre para a pessoa ouvir e ditar. No Windows (WebView2) não há reconhecimento no app.
+
+Caminho da reunião sem IA, já hoje: ditar ou colar o texto, Tópicos, Ata (encaminhamentos como caixinhas) e Virar projeto,
+que cria um passo por caixinha que falta. A IA, quando entrar, substitui só o primeiro trecho (transcrever e resumir).
 
 ## 2. Decisões tomadas (novembro de 2026)
 

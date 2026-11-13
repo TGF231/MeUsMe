@@ -8,7 +8,7 @@ export const NOVIDADES: { versao: string; itens: string[] }[] = [
     versao: '0.9.5',
     itens: [
       'Notas: uma aba nova. Comece uma captura com “nota” ou “anotação”, ou toque em “Guardar como nota” em Para organizar.',
-      'Nota com título, lista, negrito e caixinhas de marcar; vira tarefa, lembrete ou projeto (os itens viram passos), ou vai para as arquivadas.',
+      'Nota com título, lista, negrito e caixinhas; botões Tópicos e Ata. Vira tarefa, lembrete ou projeto (as caixinhas viram passos), ou vai para as arquivadas.',
       'Nota de voz e, no Android, o atalho “Nota por voz” ao segurar o ícone do app.',
       'A aba aberta ficou maior e com cor, embaixo e nos menus de cima.',
       'Notificações do banco: mais bancos e formatos; compra aguardando confirmação fica em espera. Em Bancos, as últimas lidas e como cada uma foi entendida.',
