@@ -55,6 +55,22 @@ function NotaLida({ texto }: Readonly<{ texto: string }>) {
   )
 }
 
+/** O que nasceu da nota, se ainda existe: a tarefa (feita ou não) ou o projeto, com o nome dele. */
+function useVirou(nota: Nota) {
+  const passos = useStore((s) => s.passos)
+  const projetos = useStore((s) => s.projetos)
+  const v = nota.virou
+  if (v?.tipo === 'passo') {
+    const p = passos.find((x) => x.id === v.id)
+    return p ? { tipo: 'passo' as const, feito: Boolean(p.feitoEm) } : null
+  }
+  if (v?.tipo === 'projeto') {
+    const p = projetos.find((x) => x.id === v.id)
+    return p ? { tipo: 'projeto' as const, titulo: p.titulo } : null
+  }
+  return null
+}
+
 function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => void }>) {
   const { atualizar, remover } = useNotas()
   const projetos = useStore((s) => s.projetos)
@@ -67,6 +83,7 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
   const [confirmando, setConfirmando] = useState(false)
   const titulo = tituloDaNota(texto) || 'Nota de voz'
   const anexada = abertos.some((p) => p.id === nota.projetoId) ? nota.projetoId! : ''
+  const virou = useVirou(nota)
 
   const guardar = () => {
     if (texto.trim() !== nota.texto) atualizar(nota.id, { texto: texto.trim() })
@@ -74,8 +91,19 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
   const virarTarefa = () => {
     guardar()
     const id = useStore.getState().criarPasso(anexada || null, titulo, 2)
+    const antes = nota.virou
     atualizar(nota.id, { virou: { tipo: 'passo', id } })
-    useAvisos.getState().mostrar('Tarefa criada', titulo, { acao: { rotulo: 'Desfazer', fazer: () => useStore.getState().removerPasso(id) } })
+    // Dentro de um projeto o app chama de passo; solta, de tarefa.
+    const projeto = abertos.find((p) => p.id === anexada)
+    useAvisos.getState().mostrar(projeto ? 'Passo criado' : 'Tarefa criada', projeto ? `${titulo} · no projeto ${projeto.titulo}` : titulo, {
+      acao: {
+        rotulo: 'Desfazer',
+        fazer: () => {
+          useStore.getState().removerPasso(id)
+          atualizar(nota.id, { virou: antes })
+        },
+      },
+    })
     onFechar()
   }
   const virarProjeto = () => {
@@ -156,6 +184,25 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
           ))}
         </select>
 
+        {virou && (
+          <p className="motivo">
+            <Simbolo c="✓" />
+            Já virou {virou.tipo === 'passo' ? (virou.feito ? 'tarefa, feita' : 'tarefa') : `o projeto “${virou.titulo}”`}.{' '}
+            {virou.tipo === 'projeto' && (
+              <button
+                type="button"
+                className="mini-botao"
+                onClick={() => {
+                  onFechar()
+                  ir('projetos', nota.virou!.id)
+                }}
+              >
+                Abrir o projeto
+              </button>
+            )}
+          </p>
+        )}
+
         {chegada === null ? (
           <div className="linha">
             <button type="button" onClick={virarTarefa} disabled={!texto.trim()}>
@@ -203,7 +250,15 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
 
 /** Cartão quadrado com o canto dobrado: o nome em cima, o miolo no meio e, embaixo, o que a nota tem de especial. */
 function Cartao({ nota, projeto, onAbrir }: Readonly<{ nota: Nota; projeto?: string; onAbrir: () => void }>) {
-  const rodape = [nota.fixada && 'fixada', nota.audio && `áudio de ${relogio(nota.audio.segundos)}`, projeto].filter(Boolean).join(' · ')
+  const virou = useVirou(nota)
+  const rodape = [
+    nota.fixada && 'fixada',
+    nota.audio && `áudio de ${relogio(nota.audio.segundos)}`,
+    virou && (virou.tipo === 'passo' ? 'virou tarefa' : 'virou projeto'),
+    projeto,
+  ]
+    .filter(Boolean)
+    .join(' · ')
   return (
     <li>
       <button type="button" className={`nota${nota.fixada ? ' fixada' : ''}`} onClick={onAbrir}>
