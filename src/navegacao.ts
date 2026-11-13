@@ -40,7 +40,7 @@ export const OPCIONAIS: { id: Aba; nome: string; descricao: string }[] = [
 
 /** Perfis prontos (D13): escolher um em vez de montar o sistema. Trocáveis depois em Ajustes. */
 export const PERFIS: { id: string; nome: string; descricao: string; desligados: Aba[] }[] = [
-  { id: 'tarefas', nome: 'Só tarefas', descricao: 'Em ação, Em espera, Projetos e Histórico.', desligados: ['agenda', 'financas'] },
+  { id: 'tarefas', nome: 'Só tarefas', descricao: 'Em ação, Em espera, Notas, Projetos e Histórico.', desligados: ['agenda', 'financas'] },
   { id: 'agenda', nome: 'Tarefas e agenda', descricao: 'Também compromissos e lembretes.', desligados: ['financas'] },
   { id: 'tudo', nome: 'Tudo, com dinheiro', descricao: 'Também gastos, contas e bancos.', desligados: [] },
 ]
