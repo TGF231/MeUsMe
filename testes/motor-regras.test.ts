@@ -4,6 +4,7 @@ import { lerData, lerHora, limparTitulo, resolverQuando } from '../src/motor/ext
 import { decidir } from '../src/motor/interpretar.ts'
 import { aplicarRegras } from '../src/motor/regras.ts'
 import { TUTORIAL } from '../src/motor/tutorial.ts'
+import { lerNota } from '../src/notas.ts'
 
 // Quarta-feira, 28/10/2026, 10:00, no fuso de quem roda o teste.
 const AGORA = new Date(2026, 9, 28, 10, 0)
@@ -125,6 +126,8 @@ test('decisão: falta algo ou automático desligado vai para a Caixa com sugest�
 for (const tela of TUTORIAL)
   for (const e of tela.exemplos)
     test(`tutorial: ${e.texto}`, () => {
+      // "nota: …" não passa pelo motor (src/motor/executar.ts): a promessa é sobre o texto da nota.
+      if (e.nota) return assert.equal(lerNota(e.texto), e.nota)
       const d = decidir(e.texto, AGORA)
       if (e.espera === null) return assert.deepEqual(d, { caixa: true })
       assert.ok('criar' in d, `"${e.texto}" deveria ser criado sozinho`)
