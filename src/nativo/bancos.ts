@@ -197,3 +197,39 @@ export function dividirResgate(guardado: number, resgate: number): { principal: 
   if (guardado <= 0 || resgate <= guardado) return { principal: resgate, rendimento: 0 }
   return { principal: guardado, rendimento: resgate - guardado }
 }
+
+/** Lançamento que uma notificação de cofrinho gera, antes de ganhar conta e categoria. */
+export interface LancamentoDeReserva {
+  valor: number
+  descricao: string
+  chaveImport: string
+  rendimento: boolean
+}
+
+/**
+ * Os lançamentos de uma notificação de cofrinho: a transferência e, no resgate que passa do guardado, o rendimento à
+ * parte. `guardado` é o que as notificações deste app já registraram e ainda não voltou. Com Open Finance na conta o
+ * lançamento oficial vem inteiro, então não se divide (senão o oficial não casa com o provisório).
+ */
+export function lancamentosDaReserva(
+  lido: { valor: number; descricao: string },
+  pacote: string,
+  quando: number,
+  guardado: number,
+  comOpenFinance: boolean,
+): LancamentoDeReserva[] {
+  const { principal, rendimento } = lido.valor > 0 && !comOpenFinance ? dividirResgate(guardado, lido.valor) : { principal: lido.valor, rendimento: 0 }
+  return [
+    { valor: principal, descricao: lido.descricao, chaveImport: `notificacao:${pacote}:reserva:${quando}:${lido.valor}`, rendimento: false },
+    ...(rendimento
+      ? [
+          {
+            valor: rendimento,
+            descricao: `Rendimento · ${lido.descricao}`.slice(0, 60),
+            chaveImport: `notificacao:${pacote}:rendimento:${quando}:${rendimento}`,
+            rendimento: true,
+          },
+        ]
+      : []),
+  ]
+}

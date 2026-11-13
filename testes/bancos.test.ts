@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { dividirResgate, lerNotificacao } from '../src/nativo/bancos.ts'
+import { dividirResgate, lancamentosDaReserva, lerNotificacao } from '../src/nativo/bancos.ts'
 
 type Esperado = { valor: number; descricao?: string; cartao?: boolean; reserva?: true } | 'propaganda' | 'recusada' | 'informativo' | null
 
@@ -92,4 +92,32 @@ test('resgate parcial: nada de rendimento ainda', () => {
 
 test('resgate sem histórico do que foi guardado: tudo é dinheiro voltando', () => {
   assert.deepEqual(dividirResgate(0, 5000), { principal: 5000, rendimento: 0 })
+})
+
+const PACOTE = 'com.mercadopago.wallet'
+
+test('guardar no cofrinho: uma transferência negativa, sem rendimento', () => {
+  assert.deepEqual(lancamentosDaReserva({ valor: -10000, descricao: 'Guardado: Cofrinho Viagem' }, PACOTE, 1, 0, false), [
+    { valor: -10000, descricao: 'Guardado: Cofrinho Viagem', chaveImport: `notificacao:${PACOTE}:reserva:1:-10000`, rendimento: false },
+  ])
+})
+
+test('resgate maior que o guardado: devolve o guardado e o resto é rendimento', () => {
+  const l = lancamentosDaReserva({ valor: 10320, descricao: 'Resgate: Cofrinho Viagem' }, PACOTE, 2, 10000, false)
+  assert.deepEqual(
+    l.map((x) => [x.valor, x.rendimento, x.descricao]),
+    [
+      [10000, false, 'Resgate: Cofrinho Viagem'],
+      [320, true, 'Rendimento · Resgate: Cofrinho Viagem'],
+    ],
+  )
+  // Chaves diferentes: a deduplicação não junta os dois.
+  assert.notEqual(l[0].chaveImport, l[1].chaveImport)
+})
+
+test('com Open Finance o resgate não se divide', () => {
+  assert.deepEqual(
+    lancamentosDaReserva({ valor: 10320, descricao: 'Resgate: Cofrinho' }, PACOTE, 3, 10000, true).map((x) => x.valor),
+    [10320],
+  )
 })

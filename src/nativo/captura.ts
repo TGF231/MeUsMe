@@ -3,7 +3,7 @@ import { useStore } from '../store'
 import { useAvisos } from '../stores/config'
 import { sugerirCategoria, TRANSFERENCIA, useFinancas } from '../stores/financas'
 import { dataISO, reais } from '../util'
-import { BANCOS, dividirResgate, lerNotificacao } from './bancos'
+import { BANCOS, lancamentosDaReserva, lerNotificacao } from './bancos'
 import { ehAndroid } from './plataforma'
 
 interface CapturaNativa {
@@ -75,23 +75,18 @@ export async function processarCapturas() {
       // Cofrinho: o dinheiro muda de lugar, sem contar como gasto nem receita. No resgate, o que passa do guardado é
       // rendimento. Com Open Finance na conta o lançamento oficial vem inteiro, então não se divide (senão não casa).
       const conta = useFinancas.getState().contas.find((x) => x.id === contaId)
-      const { principal, rendimento } =
-        lido.valor > 0 && !conta?.pluggyId ? dividirResgate(guardadoEm(c.pacote), lido.valor) : { principal: lido.valor, rendimento: 0 }
-      const base = { contaId, data: dataISO(c.quando), provisoria: true }
-      registrados += fin.importar([
-        { ...base, valor: principal, descricao: lido.descricao, categoriaId: TRANSFERENCIA, chaveImport: `notificacao:${c.pacote}:reserva:${c.quando}:${lido.valor}` },
-        ...(rendimento
-          ? [
-              {
-                ...base,
-                valor: rendimento,
-                descricao: `Rendimento · ${lido.descricao}`.slice(0, 60),
-                categoriaId: fin.categorias.find((x) => x.id === 'cat-outras-receitas')?.id ?? null,
-                chaveImport: `notificacao:${c.pacote}:rendimento:${c.quando}:${rendimento}`,
-              },
-            ]
-          : []),
-      ])
+      const lancamentos = lancamentosDaReserva(lido, c.pacote, c.quando, guardadoEm(c.pacote), Boolean(conta?.pluggyId))
+      const rendimento = lancamentos.find((l) => l.rendimento)?.valor ?? 0
+      const categoriaRendimento = fin.categorias.find((x) => x.id === 'cat-outras-receitas')?.id ?? null
+      registrados += fin.importar(
+        lancamentos.map(({ rendimento: ehRendimento, ...l }) => ({
+          ...l,
+          contaId,
+          data: dataISO(c.quando),
+          provisoria: true,
+          categoriaId: ehRendimento ? categoriaRendimento : TRANSFERENCIA,
+        })),
+      )
       if (capturas.length === 1)
         useAvisos
           .getState()
