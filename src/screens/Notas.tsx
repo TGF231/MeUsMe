@@ -263,7 +263,7 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
               />
             </div>
             <p className="motivo">
-              Também dá para escrever: # vira título, - vira lista, - [ ] vira caixinha e **assim** fica em negrito.
+              Também dá para escrever: # vira título, - vira lista, - [ ] vira caixinha e **assim** fica em negrito. Tópicos põe um texto corrido em itens; Ata traz as seções de uma reunião.
               {nota.audio && ' Para passar o áudio para texto, ouça e dite pelo microfone.'}
             </p>
           </>
