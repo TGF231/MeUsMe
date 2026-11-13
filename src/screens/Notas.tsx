@@ -333,6 +333,31 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
   )
 }
 
+/** O miolo do cartão: ☐ e ☑ ficam à vista, mas o leitor de tela ouve "a fazer" e "feito", não "caixa de votação". */
+function CorpoDoCartao({ texto }: Readonly<{ texto: string }>) {
+  return (
+    <>
+      {texto.split('\n').map((linha, i) => {
+        const marca = /^([☐☑]) (.*)$/.exec(linha)
+        return (
+          <span key={i}>
+            {i > 0 && '\n'}
+            {marca ? (
+              <>
+                <span aria-hidden="true">{marca[1]} </span>
+                <span className="so-leitor">{marca[1] === '☑' ? 'feito: ' : 'a fazer: '}</span>
+                {marca[2]}
+              </>
+            ) : (
+              linha
+            )}
+          </span>
+        )
+      })}
+    </>
+  )
+}
+
 /** Cartão quadrado com o canto dobrado: o nome em cima, o miolo no meio e, embaixo, o que a nota tem de especial. */
 function Cartao({ nota, projeto, onAbrir }: Readonly<{ nota: Nota; projeto?: string; onAbrir: () => void }>) {
   const virou = useVirou(nota)
@@ -350,7 +375,9 @@ function Cartao({ nota, projeto, onAbrir }: Readonly<{ nota: Nota; projeto?: str
     <li>
       <button type="button" className={`nota${nota.fixada ? ' fixada' : ''}`} onClick={onAbrir}>
         <span className="nota-titulo">{tituloDaNota(nota.texto) || 'Nota de voz'}</span>
-        <span className="nota-corpo">{restoDaNota(nota.texto)}</span>
+        <span className="nota-corpo">
+          <CorpoDoCartao texto={restoDaNota(nota.texto)} />
+        </span>
         {rodape && <span className="nota-rodape">{rodape}</span>}
       </button>
     </li>
