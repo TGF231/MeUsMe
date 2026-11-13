@@ -34,7 +34,7 @@ export interface Nota {
   /** Fora da grade, sem ser apagada: aparece em "Ver arquivadas" e na busca. */
   arquivada?: boolean
   /** A tarefa ou o projeto que nasceu desta nota. */
-  virou?: { tipo: 'passo' | 'projeto'; id: string }
+  virou?: { tipo: 'passo' | 'projeto' | 'lembrete'; id: string }
 }
 
 export interface Projeto {

@@ -2,16 +2,22 @@ import { useRef, useState, type RefObject } from 'react'
 import { BotaoVoz } from '../components/BotaoVoz'
 import { Simbolo } from '../components/Icone'
 import { Modal } from '../components/Modal'
+import { LembreteForm } from '../components/LembreteForm'
 import { GravarRecado, OuvirRecado } from '../components/Recado'
 import { apagarComDesfazer } from '../desfazer'
 import { useNavegacao } from '../navegacao'
 import { ehAndroid } from '../nativo/plataforma'
 import { NOTAS_PARA_FILTRAR, alternarItem, andamentoDaNota, blocos, tirarFeitos, comMaiuscula, formatar, filtrarNotas, itensDaNota, ordenarNotas, restoDaNota, tituloDaNota, trechos, type Formato } from '../notas'
 import { useStore } from '../store'
-import { useAvisos } from '../stores/config'
+import { useAgenda } from '../stores/agenda'
+import { useAvisos, useConfig } from '../stores/config'
 import { useNotaAberta, useNotas } from '../stores/notas'
 import { Botao } from '../tema/megui-react.mjs'
 import type { Nota } from '../types'
+
+/** "13/11 às 09:00": dia e hora do lembrete, curtos o bastante para o rodapé do cartão. */
+const quandoCurto = (ms: number) =>
+  `${new Date(ms).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
 
 const relogio = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
@@ -105,11 +111,16 @@ function BarraFormatar({ campo, texto, aoMudar }: Readonly<{ campo: RefObject<HT
   )
 }
 
-/** O que nasceu da nota, se ainda existe: a tarefa (feita ou não) ou o projeto, com o nome dele. */
+/** O que nasceu da nota, se ainda existe: a tarefa (feita ou não), o projeto ou o lembrete. */
 function useVirou(nota: Nota) {
   const passos = useStore((s) => s.passos)
   const projetos = useStore((s) => s.projetos)
+  const lembretes = useAgenda((s) => s.lembretes)
   const v = nota.virou
+  if (v?.tipo === 'lembrete') {
+    const l = lembretes.find((x) => x.id === v.id)
+    return l ? { tipo: 'lembrete' as const, quando: l.quando, feito: Boolean(l.concluido) } : null
+  }
   if (v?.tipo === 'passo') {
     const p = passos.find((x) => x.id === v.id)
     return p ? { tipo: 'passo' as const, feito: Boolean(p.feitoEm) } : null
@@ -132,6 +143,8 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
   const [editando, setEditando] = useState(!nota.texto)
   const [chegada, setChegada] = useState<string | null>(null)
   const [confirmando, setConfirmando] = useState(false)
+  const [lembrando, setLembrando] = useState(false)
+  const comAgenda = !useConfig((c) => c.modulosDesligados).includes('agenda')
   const titulo = tituloDaNota(texto) || 'Nota de voz'
   const anexada = abertos.some((p) => p.id === nota.projetoId) ? nota.projetoId! : ''
   const virou = useVirou(nota)
@@ -303,7 +316,15 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
         {virou && (
           <p className="motivo">
             <Simbolo c="✓" />
-            Já virou {virou.tipo === 'passo' ? (virou.feito ? 'tarefa, feita' : 'tarefa') : `o projeto “${virou.titulo}”`}.{' '}
+            Já virou{' '}
+            {virou.tipo === 'passo'
+              ? virou.feito
+                ? 'tarefa, feita'
+                : 'tarefa'
+              : virou.tipo === 'lembrete'
+                ? `lembrete para ${quandoCurto(virou.quando)}${virou.feito ? ', feito' : ''}`
+                : `o projeto “${virou.titulo}”`}
+            .{' '}
             {virou.tipo === 'projeto' && (
               <button
                 type="button"
@@ -319,7 +340,21 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
           </p>
         )}
 
-        {chegada === null ? (
+        {lembrando ? (
+          <div className="cartao">
+            {/* O nome do lembrete é o título da nota; o resto dela vai como nota do lembrete. */}
+            <LembreteForm
+              inicial={titulo}
+              notaInicial={restoDaNota(texto).slice(0, 500)}
+              onCriado={(id) => {
+                guardar()
+                atualizar(nota.id, { virou: { tipo: 'lembrete', id } })
+              }}
+              onPronto={() => setLembrando(false)}
+              onCancelar={() => setLembrando(false)}
+            />
+          </div>
+        ) : chegada === null ? (
           <div className="linha">
             <button type="button" onClick={virarTarefa} disabled={!texto.trim()}>
               Virar tarefa
@@ -327,6 +362,11 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
             <button type="button" onClick={() => setChegada('')} disabled={!texto.trim()}>
               Virar projeto
             </button>
+            {comAgenda && (
+              <button type="button" onClick={() => setLembrando(true)} disabled={!texto.trim()}>
+                Virar lembrete
+              </button>
+            )}
           </div>
         ) : (
           <>
@@ -397,7 +437,7 @@ function Cartao({ nota, projeto, onAbrir }: Readonly<{ nota: Nota; projeto?: str
     nota.fixada && 'fixada',
     andamento && (andamento.feitos === andamento.total ? 'tudo feito' : `${andamento.feitos} de ${andamento.total} feitos`),
     nota.audio && `áudio de ${relogio(nota.audio.segundos)}`,
-    virou && (virou.tipo === 'passo' ? 'virou tarefa' : 'virou projeto'),
+    virou && { passo: 'virou tarefa', projeto: 'virou projeto', lembrete: `lembrete ${quandoCurto(virou.tipo === 'lembrete' ? virou.quando : 0)}` }[virou.tipo],
     projeto,
   ]
     .filter(Boolean)
