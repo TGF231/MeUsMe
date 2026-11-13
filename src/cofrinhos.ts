@@ -35,3 +35,16 @@ export function cofrinhos(transacoes: Transacao[]): Cofrinho[] {
   }
   return [...porNome.values()].filter((c) => c.guardado > 0 || c.rendeu > 0).sort((a, b) => b.guardado - a.guardado)
 }
+
+/**
+ * Quanto ainda está guardado no cofrinho de uma notificação de resgate, em centavos: pelo nome dele, entre as
+ * notificações deste app. Sem registro com esse nome (o banco escreveu só "Cofrinho"), vale o total do app.
+ */
+export function guardadoNoCofrinho(transacoes: Transacao[], pacote: string, descricao: string): number {
+  const prefixo = `notificacao:${pacote}:reserva:`
+  const doApp = transacoes.filter((t) => t.chaveImport?.startsWith(prefixo))
+  const nome = nomeDe(descricao).toLowerCase()
+  const doCofrinho = doApp.filter((t) => nomeDe(t.descricao).toLowerCase() === nome)
+  // 0 - soma, e não -soma: sem registro nenhum o resultado é 0, e não -0.
+  return 0 - (doCofrinho.length ? doCofrinho : doApp).reduce((soma, t) => soma + t.valor, 0)
+}

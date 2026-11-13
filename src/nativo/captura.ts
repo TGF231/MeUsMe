@@ -1,4 +1,5 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core'
+import { guardadoNoCofrinho } from '../cofrinhos'
 import { useStore } from '../store'
 import { useAvisos } from '../stores/config'
 import { sugerirCategoria, TRANSFERENCIA, useFinancas } from '../stores/financas'
@@ -40,14 +41,6 @@ function contaPara(banco: string, cartao: boolean) {
   return (doBanco.find((c) => ehCartao(c.nome) === cartao) ?? doBanco[0] ?? contas[0])?.id
 }
 
-/** O que as notificações deste app já registraram como guardado em cofrinho e ainda não voltou, em centavos. */
-function guardadoEm(pacote: string) {
-  const prefixo = `notificacao:${pacote}:reserva:`
-  return -useFinancas
-    .getState()
-    .transacoes.filter((t) => t.chaveImport?.startsWith(prefixo))
-    .reduce((soma, t) => soma + t.valor, 0)
-}
 
 /**
  * Converte a fila nativa em lançamentos provisórios. Propaganda, compra recusada e avisos de limite ou saldo são
@@ -75,7 +68,7 @@ export async function processarCapturas() {
       // Cofrinho: o dinheiro muda de lugar, sem contar como gasto nem receita. No resgate, o que passa do guardado é
       // rendimento. Com Open Finance na conta o lançamento oficial vem inteiro, então não se divide (senão não casa).
       const conta = useFinancas.getState().contas.find((x) => x.id === contaId)
-      const lancamentos = lancamentosDaReserva(lido, c.pacote, c.quando, guardadoEm(c.pacote), Boolean(conta?.pluggyId))
+      const lancamentos = lancamentosDaReserva(lido, c.pacote, c.quando, guardadoNoCofrinho(useFinancas.getState().transacoes, c.pacote, lido.descricao), Boolean(conta?.pluggyId))
       const rendimento = lancamentos.find((l) => l.rendimento)?.valor ?? 0
       const categoriaRendimento = fin.categorias.find((x) => x.id === 'cat-outras-receitas')?.id ?? null
       registrados += fin.importar(
