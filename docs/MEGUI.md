@@ -111,7 +111,7 @@ cor; as medidas novas estão marcadas.
 | Seleção | `accent_soft` + linha de acento | igual (interruptor ligado, aba aberta) | alinhado |
 | Raio, pesos, sombra | 4px, 400/700, sem sombra | igual | alinhado |
 | Cartão | só no assistente, "a pedido" | cartões no toque, `Grupo` na janela | divergência registrada nos dois |
-| Ícones | ainda há emoji em rótulos | microfone e parar desenhados (traço 1,5, `currentColor`) | falta o SPED Tables |
+| Ícones | ainda há emoji em rótulos | sem emoji colorido: microfone, parar, lembrete, cronômetro e conta desenhados (traço 1,5, `currentColor`) | falta o SPED Tables |
 | Estado com cor | sempre com sinal e texto | sempre com texto | alinhado |
 
 O que o MeUsMe pode copiar do SPED Tables sem token novo: o painel de etapas com estado por extenso (concluída,
