@@ -12,7 +12,7 @@ Ideias de produto vindas de uma pesquisa com 30 vantagens e 30 desvantagens de c
 
 ## Onde estamos (retrato honesto)
 
-**Funciona e tem teste automático (44 testes):** mesclagem da sincronização, leitor de notificações de banco, cálculo das cores do tema, progresso, calibração do tempo e revisão semanal.
+**Funciona e tem teste automático (417 testes em novembro de 2026):** mesclagem da sincronização, motor de captura, leitor de notificações de banco e cofrinhos, notas (Markdown, caixinhas, formatação, filtro), busca, exportação, cálculo das cores do tema, progresso, calibração do tempo e revisão semanal.
 
 **Revisão pela pesquisa sobre TDAH (outubro de 2026):** cada função foi conferida contra a evidência, e entraram introdução, progresso, combinado de 5 minutos, anel de foco, palpite × real, revisão da semana, recepção sem culpa e lista de espera de compras. Detalhes em [PESQUISA-TDAH.md](PESQUISA-TDAH.md).
 
