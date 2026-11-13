@@ -137,7 +137,10 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
   const projetos = useStore((s) => s.projetos)
   const abertos = projetos.filter((p) => !p.concluidoEm)
   const ir = useNavegacao((n) => n.ir)
-  const [texto, setTexto] = useState(nota.texto)
+  // Rascunho só existe depois que a pessoa mexe no texto. Até lá a nota aberta segue a loja: uma mudança que chega
+  // pela sincronização aparece, e fechar sem editar não grava por cima dela uma cópia velha.
+  const [rascunho, setTexto] = useState<string | null>(null)
+  const texto = rascunho ?? nota.texto
   const campo = useRef<HTMLTextAreaElement>(null)
   // Nota só com o áudio abre escrevendo: falta o texto.
   const [editando, setEditando] = useState(!nota.texto)
@@ -150,7 +153,12 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
   const virou = useVirou(nota)
 
   const guardar = () => {
-    if (texto.trim() !== nota.texto) atualizar(nota.id, { texto: texto.trim() })
+    if (rascunho !== null && rascunho.trim() !== nota.texto) atualizar(nota.id, { texto: rascunho.trim() })
+  }
+  // Mudança que grava na hora (marcar, tirar os feitos): vai para a loja, e a tela volta a seguir a loja.
+  const gravarAgora = (novo: string) => {
+    atualizar(nota.id, { texto: novo.trim() })
+    setTexto(null)
   }
   const virarTarefa = () => {
     guardar()
@@ -222,7 +230,14 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
                 }}
               />
               {/* Ditar acrescenta no fim: é como a nota de voz ganha texto onde o aparelho não transcreve enquanto grava. */}
-              <BotaoVoz onTexto={(falado) => setTexto((t) => [t.trimEnd(), falado].filter(Boolean).join(t.trim() ? '\n' : ''))} />
+              <BotaoVoz
+                onTexto={(falado) =>
+                  setTexto((r) => {
+                    const t = r ?? nota.texto
+                    return [t.trimEnd(), falado].filter(Boolean).join(t.trim() ? '\n' : '')
+                  })
+                }
+              />
             </div>
             <p className="motivo">
               Também dá para escrever: # vira título, - vira lista, - [ ] vira caixinha e **assim** fica em negrito.
@@ -234,9 +249,7 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
             texto={texto}
             aoAlternar={(linha) => {
               // Marcar na leitura grava na hora: ninguém espera ter de "guardar" um item riscado.
-              const novo = alternarItem(texto, linha)
-              setTexto(novo)
-              atualizar(nota.id, { texto: novo.trim() })
+              gravarAgora(alternarItem(texto, linha))
             }}
           />
         )}
@@ -246,17 +259,10 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
             className="discreto"
             onClick={() => {
               const antes = texto
-              const novo = tirarFeitos(texto)
-              setTexto(novo)
-              atualizar(nota.id, { texto: novo.trim() })
+              gravarAgora(tirarFeitos(texto))
               useAvisos.getState().mostrar('Feitos tirados da nota', titulo, {
-                acao: {
-                  rotulo: 'Desfazer',
-                  fazer: () => {
-                    setTexto(antes)
-                    atualizar(nota.id, { texto: antes.trim() })
-                  },
-                },
+                // Volta pela loja: a nota aberta (ou o cartão) acompanha.
+                acao: { rotulo: 'Desfazer', fazer: () => atualizar(nota.id, { texto: antes.trim() }) },
               })
             }}
           >
@@ -270,6 +276,8 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
               type="button"
               onClick={() => {
                 guardar()
+                // Guardado: a leitura volta a seguir a loja.
+                setTexto(null)
                 setEditando(false)
               }}
             >
