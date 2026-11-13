@@ -8,7 +8,7 @@ em equipe sem reescrever as telas.
 | Peça | Onde | O que faz |
 |---|---|---|
 | Nota | `src/types.ts` (`Nota`), `src/stores/notas.ts` | Texto em Markdown simples, origem, autor (vazio), áudio, projeto anexado, fixada, o que virou. Sincroniza como `notas.notas`; entra no backup (`meusme-notas`). |
-| Regras | `src/notas.ts` | "nota"/"anotação" na captura (`lerNota`), título e resto do cartão, Markdown em blocos (sem HTML), itens de lista. |
+| Regras | `src/notas.ts` | "nota"/"anotação" na captura (`lerNota`), título e resto do cartão, Markdown em blocos (sem HTML), itens de lista e de marcar (`- [ ]`), barra de formatação (`formatar`), filtro. |
 | Tela | `src/screens/Notas.tsx` | Cartões de canto dobrado, nota aberta, virar tarefa, virar projeto (os itens de lista viram passos), anexar a projeto. |
 | Captura | `src/motor/executar.ts`, `src/components/JanelaCaptura.tsx` | "nota: …" não passa pelo motor: vira nota com Desfazer. |
 | Voz | `src/nativo/voz.ts` | `ditar` (frase curta, todas as plataformas menos o Windows) e `transcreverAoVivo` (só navegador). |

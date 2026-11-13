@@ -23,7 +23,15 @@ export const comMaiuscula = (texto: string) => {
   return t.charAt(0).toUpperCase() + t.slice(1)
 }
 
-const semMarca = (linha: string) => linha.replace(/^\s*(?:#{1,3}|[-*])\s+/, '').replace(/\*\*/g, '').trim()
+// "- [ ] comprar pão" e "- [x] comprar pão": item de marcar, como no Markdown do GitHub.
+const MARCAR = /^\s*[-*]\s+\[([ xX])\]\s+(.*)$/
+
+/** A linha sem as marcas de Markdown; item de marcar vira ☐ ou ☑ na frente, para o cartão mostrar o estado. */
+const semMarca = (linha: string) => {
+  const m = MARCAR.exec(linha)
+  if (m) return m[2].trim() ? `${m[1] === ' ' ? '☐' : '☑'} ${m[2].replace(/\*\*/g, '').trim()}` : ''
+  return linha.replace(/^\s*(?:#{1,3}|[-*])\s+/, '').replace(/\*\*/g, '').trim()
+}
 
 /** A primeira linha com texto, sem as marcas de Markdown: é o nome da nota no cartão e na tarefa que nascer dela. */
 export function tituloDaNota(texto: string, limite = 80): string {
@@ -48,11 +56,16 @@ export function ordenarNotas(notas: Nota[]): Nota[] {
   return [...notas].sort((a, b) => Number(b.fixada ?? false) - Number(a.fixada ?? false) || quando(b) - quando(a))
 }
 
-export type Bloco = { tipo: 'titulo'; nivel: 1 | 2 | 3; texto: string } | { tipo: 'lista'; itens: string[] } | { tipo: 'paragrafo'; texto: string }
+export type Bloco =
+  | { tipo: 'titulo'; nivel: 1 | 2 | 3; texto: string }
+  | { tipo: 'lista'; itens: string[] }
+  /** Itens de marcar, com a linha de cada um no texto, para marcar e desmarcar (alternarItem). */
+  | { tipo: 'marcar'; itens: { texto: string; feito: boolean; linha: number }[] }
+  | { tipo: 'paragrafo'; texto: string }
 
 /**
- * Markdown simples, só o que a nota usa: título (#, ##, ###), lista (- ou *) e parágrafo. Linha em branco separa
- * parágrafos. O resto fica como texto: nada vira HTML.
+ * Markdown simples, só o que a nota usa: título (#, ##, ###), lista (- ou *), item de marcar (- [ ] e - [x]) e
+ * parágrafo. Linha em branco separa parágrafos. O resto fica como texto: nada vira HTML.
  */
 export function blocos(texto: string): Bloco[] {
   const saida: Bloco[] = []
@@ -61,10 +74,17 @@ export function blocos(texto: string): Bloco[] {
     if (paragrafo.length) saida.push({ tipo: 'paragrafo', texto: paragrafo.join('\n') })
     paragrafo = []
   }
-  for (const linha of texto.split('\n')) {
+  for (const [i, linha] of texto.split('\n').entries()) {
     const titulo = /^\s*(#{1,3})\s+(.+)$/.exec(linha)
+    const marcar = MARCAR.exec(linha)
     const item = /^\s*[-*]\s+(.+)$/.exec(linha)
-    if (titulo) {
+    if (marcar && marcar[2].trim()) {
+      fechar()
+      const ultimo = saida[saida.length - 1]
+      const novo = { texto: marcar[2].trim(), feito: marcar[1] !== ' ', linha: i }
+      if (ultimo?.tipo === 'marcar') ultimo.itens.push(novo)
+      else saida.push({ tipo: 'marcar', itens: [novo] })
+    } else if (titulo) {
       fechar()
       saida.push({ tipo: 'titulo', nivel: titulo[1].length as 1 | 2 | 3, texto: titulo[2].trim() })
     } else if (item) {
@@ -92,8 +112,9 @@ export function trechos(texto: string): { texto: string; forte: boolean }[] {
  * reunião: decisões e encaminhamentos escritos em lista já saem como a fila do projeto.
  */
 export function itensDaNota(texto: string): string[] {
+  // Item de marcar já marcado é coisa feita: não vira passo.
   return blocos(texto)
-    .flatMap((b) => (b.tipo === 'lista' ? b.itens : []))
+    .flatMap((b) => (b.tipo === 'lista' ? b.itens : b.tipo === 'marcar' ? b.itens.filter((i) => !i.feito).map((i) => i.texto) : []))
     .map((i) => i.replace(/\*\*/g, '').trim())
     .filter(Boolean)
     .slice(0, 50)
@@ -117,3 +138,48 @@ export function filtrarNotas<N extends Pick<Nota, 'texto'>>(notas: N[], termo: s
 
 /** A partir de quantas notas a tela mostra o filtro. */
 export const NOTAS_PARA_FILTRAR = 7
+
+/** Marca ou desmarca o item de marcar da linha dada; outra linha qualquer fica como estava. */
+export function alternarItem(texto: string, linha: number): string {
+  const linhas = texto.split('\n')
+  const m = MARCAR.exec(linhas[linha] ?? '')
+  if (!m) return texto
+  linhas[linha] = linhas[linha].replace(/\[([ xX])\]/, m[1] === ' ' ? '[x]' : '[ ]')
+  return linhas.join('\n')
+}
+
+export type Formato = 'titulo' | 'lista' | 'marcar' | 'negrito'
+
+const PREFIXOS: Record<Exclude<Formato, 'negrito'>, string> = { titulo: '# ', lista: '- ', marcar: '- [ ] ' }
+// Qualquer marca de começo de linha que um formato troca pelo outro.
+const QUALQUER_MARCA = /^(\s*)(?:#{1,3}\s+|[-*]\s+\[[ xX]\]\s+|[-*]\s+)/
+
+/**
+ * Barra de formatação da nota: aplica o formato no trecho selecionado e devolve o texto e a seleção nova.
+ * Título, lista e marcar valem para cada linha tocada pela seleção; se todas já têm aquele formato, ele sai.
+ * Negrito põe ** em volta do trecho (sem trecho, deixa o cursor entre as marcas).
+ */
+export function formatar(texto: string, inicio: number, fim: number, formato: Formato): { texto: string; inicio: number; fim: number } {
+  if (formato === 'negrito') {
+    const trecho = texto.slice(inicio, fim)
+    return { texto: `${texto.slice(0, inicio)}**${trecho}**${texto.slice(fim)}`, inicio: inicio + 2, fim: fim + 2 }
+  }
+  const comeco = texto.lastIndexOf('\n', inicio - 1) + 1
+  const final = (() => {
+    const i = texto.indexOf('\n', Math.max(fim - (fim > inicio && texto[fim - 1] === '\n' ? 1 : 0), comeco))
+    return i < 0 ? texto.length : i
+  })()
+  const prefixo = PREFIXOS[formato]
+  const linhas = texto.slice(comeco, final).split('\n')
+  const ja = (l: string) => (formato === 'lista' ? /^\s*[-*]\s+(?!\[[ xX]\])/.test(l) : formato === 'marcar' ? MARCAR.test(l) : /^\s*#{1,3}\s+/.test(l))
+  const tirar = linhas.every((l) => !l.trim() || ja(l))
+  const novas = linhas.map((l) => {
+    if (!l.trim()) return l
+    const limpa = l.replace(QUALQUER_MARCA, '$1')
+    return tirar ? limpa : limpa.replace(/^(\s*)/, `$1${prefixo}`)
+  })
+  const bloco = novas.join('\n')
+  const novo = texto.slice(0, comeco) + bloco + texto.slice(final)
+  // Uma linha só: o cursor vai para o fim dela. Várias: a seleção cobre o bloco todo.
+  return linhas.length === 1 ? { texto: novo, inicio: comeco + bloco.length, fim: comeco + bloco.length } : { texto: novo, inicio: comeco, fim: comeco + bloco.length }
+}

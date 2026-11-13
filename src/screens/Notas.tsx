@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState, type RefObject } from 'react'
 import { BotaoVoz } from '../components/BotaoVoz'
 import { Simbolo } from '../components/Icone'
 import { Modal } from '../components/Modal'
@@ -6,7 +6,7 @@ import { GravarRecado, OuvirRecado } from '../components/Recado'
 import { apagarComDesfazer } from '../desfazer'
 import { useNavegacao } from '../navegacao'
 import { ehAndroid } from '../nativo/plataforma'
-import { NOTAS_PARA_FILTRAR, blocos, comMaiuscula, filtrarNotas, itensDaNota, ordenarNotas, restoDaNota, tituloDaNota, trechos } from '../notas'
+import { NOTAS_PARA_FILTRAR, alternarItem, blocos, comMaiuscula, formatar, filtrarNotas, itensDaNota, ordenarNotas, restoDaNota, tituloDaNota, trechos, type Formato } from '../notas'
 import { useStore } from '../store'
 import { useAvisos } from '../stores/config'
 import { useNotaAberta, useNotas } from '../stores/notas'
@@ -23,11 +23,27 @@ function Trechos({ texto }: Readonly<{ texto: string }>) {
   )
 }
 
-/** A nota formatada: título, lista e parágrafo. Nada do texto vira HTML. */
-function NotaLida({ texto }: Readonly<{ texto: string }>) {
+/** A nota formatada: título, lista, itens de marcar e parágrafo. Nada do texto vira HTML. */
+function NotaLida({ texto, aoAlternar }: Readonly<{ texto: string; aoAlternar: (linha: number) => void }>) {
   return (
     <div className="nota-lida">
       {blocos(texto).map((b, i) => {
+        // Marcar e desmarcar direto na leitura, sem abrir a edição: é o uso de lista de compras.
+        if (b.tipo === 'marcar')
+          return (
+            <ul key={i} className="itens-marcar">
+              {b.itens.map((item) => (
+                <li key={item.linha}>
+                  <label className={`check${item.feito ? ' feito' : ''}`}>
+                    <input type="checkbox" checked={item.feito} onChange={() => aoAlternar(item.linha)} />
+                    <span>
+                      <Trechos texto={item.texto} />
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )
         if (b.tipo === 'lista')
           return (
             <ul key={i}>
@@ -56,6 +72,39 @@ function NotaLida({ texto }: Readonly<{ texto: string }>) {
   )
 }
 
+const FORMATOS: [Formato, string][] = [
+  ['titulo', 'Título'],
+  ['lista', 'Lista'],
+  ['marcar', 'Caixinha'],
+  ['negrito', 'Negrito'],
+]
+
+/**
+ * Botões de formatação acima do texto: no celular, # e ** são difíceis de achar no teclado. Aplicam no trecho
+ * selecionado (ou na linha do cursor) e devolvem o foco ao campo, com a seleção no lugar certo.
+ */
+function BarraFormatar({ campo, texto, aoMudar }: Readonly<{ campo: RefObject<HTMLTextAreaElement | null>; texto: string; aoMudar: (t: string) => void }>) {
+  const aplicar = (formato: Formato) => {
+    const c = campo.current
+    const r = formatar(texto, c?.selectionStart ?? texto.length, c?.selectionEnd ?? texto.length, formato)
+    aoMudar(r.texto)
+    requestAnimationFrame(() => {
+      c?.focus()
+      c?.setSelectionRange(r.inicio, r.fim)
+    })
+  }
+  return (
+    <div className="barra-formatar" role="toolbar" aria-label="Formatar o texto" aria-controls="nota-texto">
+      {FORMATOS.map(([f, nome]) => (
+        // Sem tirar o foco do campo ao tocar: a seleção continua lá para o botão usar.
+        <button key={f} type="button" className="mini-botao" onMouseDown={(e) => e.preventDefault()} onClick={() => aplicar(f)}>
+          {f === 'negrito' ? <b>{nome}</b> : nome}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /** O que nasceu da nota, se ainda existe: a tarefa (feita ou não) ou o projeto, com o nome dele. */
 function useVirou(nota: Nota) {
   const passos = useStore((s) => s.passos)
@@ -78,6 +127,7 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
   const abertos = projetos.filter((p) => !p.concluidoEm)
   const ir = useNavegacao((n) => n.ir)
   const [texto, setTexto] = useState(nota.texto)
+  const campo = useRef<HTMLTextAreaElement>(null)
   // Nota só com o áudio abre escrevendo: falta o texto.
   const [editando, setEditando] = useState(!nota.texto)
   const [chegada, setChegada] = useState<string | null>(null)
@@ -139,17 +189,27 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
             <label className="rotulo" htmlFor="nota-texto">
               Texto da nota
             </label>
+            <BarraFormatar campo={campo} texto={texto} aoMudar={setTexto} />
             <div className="linha topo-alinhado">
-              <textarea id="nota-texto" rows={8} value={texto} onChange={(e) => setTexto(e.target.value)} />
+              <textarea ref={campo} id="nota-texto" rows={8} value={texto} onChange={(e) => setTexto(e.target.value)} />
               {/* Ditar acrescenta no fim: é como a nota de voz ganha texto onde o aparelho não transcreve enquanto grava. */}
               <BotaoVoz onTexto={(falado) => setTexto((t) => [t.trimEnd(), falado].filter(Boolean).join(t.trim() ? '\n' : ''))} />
             </div>
             <p className="motivo">
-              Linha com # vira título, com - vira item de lista e **assim** fica em negrito.{nota.audio && ' Para passar o áudio para texto, ouça e dite pelo microfone.'}
+              Também dá para escrever: # vira título, - vira lista, - [ ] vira caixinha e **assim** fica em negrito.
+              {nota.audio && ' Para passar o áudio para texto, ouça e dite pelo microfone.'}
             </p>
           </>
         ) : (
-          <NotaLida texto={texto} />
+          <NotaLida
+            texto={texto}
+            aoAlternar={(linha) => {
+              // Marcar na leitura grava na hora: ninguém espera ter de "guardar" um item riscado.
+              const novo = alternarItem(texto, linha)
+              setTexto(novo)
+              atualizar(nota.id, { texto: novo.trim() })
+            }}
+          />
         )}
         <div className="linha">
           {editando ? (

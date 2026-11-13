@@ -2239,6 +2239,35 @@ textarea#nota-texto {
   width: 100%;
 }
 
+/* Barra de formatação da nota: botões pequenos, que quebram em linha no celular. */
+.barra-formatar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--megui-esp-1);
+}
+
+/* Alvo de toque inteiro (44px no celular, 28px na janela de computador). */
+.barra-formatar .mini-botao {
+  margin-left: 0;
+  min-height: var(--alvo);
+  padding-inline: var(--megui-esp-3);
+}
+
+/* Itens de marcar da nota: a linha inteira é alvo de toque; o feito fica riscado e apagado, mas legível. */
+.itens-marcar {
+  list-style: none;
+  padding: 0;
+}
+
+.itens-marcar .check {
+  min-height: var(--alvo);
+}
+
+.itens-marcar .check.feito > span {
+  text-decoration: line-through;
+  color: var(--suave);
+}
+
 .nota-lida {
   display: flex;
   flex-direction: column;

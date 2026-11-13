@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { blocos, filtrarNotas, itensDaNota, lerNota, ordenarNotas, restoDaNota, tituloDaNota, trechos } from '../src/notas.ts'
+import { alternarItem, blocos, filtrarNotas, formatar, itensDaNota, lerNota, ordenarNotas, restoDaNota, tituloDaNota, trechos } from '../src/notas.ts'
 import type { Nota } from '../src/types.ts'
 
 const viraNota: [string, string][] = [
@@ -82,4 +82,43 @@ test('filtro: sem acento, todas as palavras, também pelo projeto', () => {
   assert.deepEqual(filtrarNotas(notas, 'REUNIAO cliente').map((n) => n.texto), ['Reunião com o cliente'])
   assert.deepEqual(filtrarNotas(notas, 'escritorio', projeto).map((n) => n.texto), ['Senha do wi-fi'])
   assert.equal(filtrarNotas(notas, '   ').length, 3)
+})
+
+test('item de marcar: bloco próprio, com a linha de cada um', () => {
+  assert.deepEqual(blocos('Mercado\n- [ ] pão\n- [x] leite\n- café'), [
+    { tipo: 'paragrafo', texto: 'Mercado' },
+    { tipo: 'marcar', itens: [{ texto: 'pão', feito: false, linha: 1 }, { texto: 'leite', feito: true, linha: 2 }] },
+    { tipo: 'lista', itens: ['café'] },
+  ])
+})
+
+test('item de marcar: alterna só a linha pedida', () => {
+  const t = 'Mercado\n- [ ] pão\n- [x] leite'
+  assert.equal(alternarItem(t, 1), 'Mercado\n- [x] pão\n- [x] leite')
+  assert.equal(alternarItem(t, 2), 'Mercado\n- [ ] pão\n- [ ] leite')
+  assert.equal(alternarItem(t, 0), t)
+})
+
+test('item de marcar: o cartão mostra o estado, e só o que falta vira passo', () => {
+  assert.equal(restoDaNota('Mercado\n- [ ] pão\n- [x] leite'), '☐ pão\n☑ leite')
+  assert.deepEqual(itensDaNota('- [ ] pão\n- [x] leite\n- café'), ['pão', 'café'])
+})
+
+test('formatar: lista e marcar na linha do cursor, e tira se já tem', () => {
+  assert.deepEqual(formatar('a\nbcd\ne', 3, 3, 'lista'), { texto: 'a\n- bcd\ne', inicio: 7, fim: 7 })
+  assert.deepEqual(formatar('a\n- bcd\ne', 4, 4, 'lista'), { texto: 'a\nbcd\ne', inicio: 5, fim: 5 })
+  // Trocar de formato substitui a marca, em vez de empilhar.
+  assert.equal(formatar('- bcd', 2, 2, 'marcar').texto, '- [ ] bcd')
+  assert.equal(formatar('- [ ] bcd', 2, 2, 'titulo').texto, '# bcd')
+})
+
+test('formatar: várias linhas selecionadas, sem mexer nas vazias', () => {
+  const r = formatar('um\n\ndois', 0, 7, 'marcar')
+  assert.equal(r.texto, '- [ ] um\n\n- [ ] dois')
+  assert.deepEqual([r.inicio, r.fim], [0, r.texto.length])
+})
+
+test('formatar: negrito em volta do trecho, ou cursor entre as marcas', () => {
+  assert.deepEqual(formatar('um dois', 3, 7, 'negrito'), { texto: 'um **dois**', inicio: 5, fim: 9 })
+  assert.deepEqual(formatar('um ', 3, 3, 'negrito'), { texto: 'um ****', inicio: 5, fim: 5 })
 })
