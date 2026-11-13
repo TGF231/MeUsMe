@@ -147,3 +147,9 @@ test('Enter continua a lista e a caixinha (desmarcada), e encerra no item vazio'
   assert.deepEqual(continuarLista('- pão\n- ', 8), { texto: '- pão\n', cursor: 6 })
   assert.equal(continuarLista('texto comum', 5), null)
 })
+
+test('título sem a marca da caixinha; caixinha vazia não aparece', () => {
+  assert.equal(tituloDaNota('- [ ] pão\n- [x] leite'), 'pão')
+  assert.deepEqual(blocos('- [ ] pão\n- [ ]'), [{ tipo: 'marcar', itens: [{ texto: 'pão', feito: false, linha: 0 }] }])
+  assert.equal(restoDaNota('Mercado\n- [ ]'), '')
+})

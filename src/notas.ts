@@ -24,18 +24,20 @@ export const comMaiuscula = (texto: string) => {
 }
 
 // "- [ ] comprar pão" e "- [x] comprar pão": item de marcar, como no Markdown do GitHub.
-const MARCAR = /^\s*[-*]\s+\[([ xX])\]\s+(.*)$/
+// O texto pode faltar ("- [ ]" no fim, depois de aparar): aí a linha é uma caixinha vazia, que não aparece.
+const MARCAR = /^\s*[-*]\s+\[([ xX])\](?:\s+(.*))?$/
 
 /** A linha sem as marcas de Markdown; item de marcar vira ☐ ou ☑ na frente, para o cartão mostrar o estado. */
 const semMarca = (linha: string) => {
   const m = MARCAR.exec(linha)
-  if (m) return m[2].trim() ? `${m[1] === ' ' ? '☐' : '☑'} ${m[2].replace(/\*\*/g, '').trim()}` : ''
+  if (m) return m[2]?.trim() ? `${m[1] === ' ' ? '☐' : '☑'} ${m[2].replace(/\*\*/g, '').trim()}` : ''
   return linha.replace(/^\s*(?:#{1,3}|[-*])\s+/, '').replace(/\*\*/g, '').trim()
 }
 
 /** A primeira linha com texto, sem as marcas de Markdown: é o nome da nota no cartão e na tarefa que nascer dela. */
 export function tituloDaNota(texto: string, limite = 80): string {
-  const linha = texto.split('\n').map(semMarca).find(Boolean) ?? ''
+  // O nome não leva ☐ nem ☑: vira o texto da tarefa ou do lembrete que nascer da nota.
+  const linha = (texto.split('\n').map(semMarca).find(Boolean) ?? '').replace(/^[☐☑] /, '')
   return linha.length > limite ? `${linha.slice(0, limite - 1)}…` : linha
 }
 
@@ -78,7 +80,8 @@ export function blocos(texto: string): Bloco[] {
     const titulo = /^\s*(#{1,3})\s+(.+)$/.exec(linha)
     const marcar = MARCAR.exec(linha)
     const item = /^\s*[-*]\s+(.+)$/.exec(linha)
-    if (marcar && marcar[2].trim()) {
+    if (marcar && !marcar[2]?.trim()) fechar()
+    else if (marcar && marcar[2]) {
       fechar()
       const ultimo = saida[saida.length - 1]
       const novo = { texto: marcar[2].trim(), feito: marcar[1] !== ' ', linha: i }
