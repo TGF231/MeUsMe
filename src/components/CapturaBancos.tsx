@@ -53,8 +53,10 @@ export function CapturaBancos() {
         trouxer o lançamento oficial, ele substitui este automaticamente.
       </p>
       <p className="motivo">
-        Propaganda com valor, compra recusada e avisos de limite ou saldo são descartados. Dinheiro guardado ou resgatado de cofrinho, caixinha
-        ou porquinho entra como transferência, sem contar como gasto; no resgate, o que vier a mais que o guardado entra como rendimento.
+        Propaganda com valor, compra recusada e avisos de limite ou saldo são descartados. Compra que ainda espera sua confirmação fica em espera,
+        para você decidir. Dinheiro guardado ou resgatado de cofrinho, caixinha ou porquinho entra como transferência, sem contar como gasto; no
+        resgate, o que vier a mais que o guardado entra como rendimento. Quando o banco junta várias compras numa notificação, cada linha vira um
+        lançamento.
       </p>
       {permitido ? (
         <p className="motivo">Acesso liberado.</p>
