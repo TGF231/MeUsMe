@@ -189,3 +189,14 @@ export function andamentoDaNota(texto: string): { feitos: number; total: number 
   const itens = blocos(texto).flatMap((b) => (b.tipo === 'marcar' ? b.itens : []))
   return itens.length ? { feitos: itens.filter((i) => i.feito).length, total: itens.length } : null
 }
+
+/** Tira da nota os itens de marcar já feitos (a lista de compras depois do mercado). */
+export function tirarFeitos(texto: string): string {
+  return texto
+    .split('\n')
+    .filter((l) => {
+      const m = MARCAR.exec(l)
+      return !m || m[1] === ' '
+    })
+    .join('\n')
+}

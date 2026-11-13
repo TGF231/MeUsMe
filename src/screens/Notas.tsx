@@ -6,7 +6,7 @@ import { GravarRecado, OuvirRecado } from '../components/Recado'
 import { apagarComDesfazer } from '../desfazer'
 import { useNavegacao } from '../navegacao'
 import { ehAndroid } from '../nativo/plataforma'
-import { NOTAS_PARA_FILTRAR, alternarItem, andamentoDaNota, blocos, comMaiuscula, formatar, filtrarNotas, itensDaNota, ordenarNotas, restoDaNota, tituloDaNota, trechos, type Formato } from '../notas'
+import { NOTAS_PARA_FILTRAR, alternarItem, andamentoDaNota, blocos, tirarFeitos, comMaiuscula, formatar, filtrarNotas, itensDaNota, ordenarNotas, restoDaNota, tituloDaNota, trechos, type Formato } from '../notas'
 import { useStore } from '../store'
 import { useAvisos } from '../stores/config'
 import { useNotaAberta, useNotas } from '../stores/notas'
@@ -210,6 +210,29 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
               atualizar(nota.id, { texto: novo.trim() })
             }}
           />
+        )}
+        {!editando && (andamentoDaNota(texto)?.feitos ?? 0) > 0 && (
+          <button
+            type="button"
+            className="discreto"
+            onClick={() => {
+              const antes = texto
+              const novo = tirarFeitos(texto)
+              setTexto(novo)
+              atualizar(nota.id, { texto: novo.trim() })
+              useAvisos.getState().mostrar('Feitos tirados da nota', titulo, {
+                acao: {
+                  rotulo: 'Desfazer',
+                  fazer: () => {
+                    setTexto(antes)
+                    atualizar(nota.id, { texto: antes.trim() })
+                  },
+                },
+              })
+            }}
+          >
+            Tirar os feitos
+          </button>
         )}
         <div className="linha">
           {editando ? (
