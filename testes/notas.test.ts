@@ -173,3 +173,11 @@ test('modelo de ata: encaminhamentos viram caixinhas, e só eles viram passos', 
   const preenchida = ata.replace('## Decisões\n- ', '## Decisões\n- publicar sexta').replace('- [ ] ', '- [ ] revisar contrato\n- [ ] ligar para Ana')
   assert.deepEqual(itensDaNota(preenchida), ['revisar contrato', 'ligar para Ana'])
 })
+
+test('em tópicos: abreviação não corta a frase', () => {
+  assert.equal(emTopicos('Visita. Falar com o Sr. João e a Dra. Ana na Av. Paulista. Levar o contrato'), '# Visita\n- Falar com o Sr. João e a Dra. Ana na Av. Paulista\n- Levar o contrato')
+})
+
+test('em tópicos: ponto seguido de minúscula não é fim de frase', () => {
+  assert.equal(emTopicos('Lista. comprar pão. Ligar'), '# Lista. comprar pão\n- Ligar')
+})

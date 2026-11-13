@@ -254,9 +254,10 @@ export function emTopicos(texto: string): string {
       saida.push(linha.trimEnd())
       continue
     }
-    // Frase termina em ponto, exclamação ou interrogação seguidos de espaço; "R$ 1.200,00" e "Sr." no meio não cortam.
+    // Frase termina em ponto, exclamação ou interrogação seguidos de espaço e maiúscula; "R$ 1.200,00" e
+    // abreviações ("Sr.", "Dra.", "Av.") no meio não cortam.
     const frases = linha
-      .split(/(?<=[^\d\s][.!?])\s+(?=[A-ZÀ-Ú0-9"“])/)
+      .split(/(?<=[^\d\s][.!?])(?<!\b(?:Sr|Sra|Srta|Dr|Dra|Prof|Profa|Av|Ltda|Cia|etc|n|nº|p|pág)\.)\s+(?=[A-ZÀ-Ú0-9"“])/)
       .map((f) => f.trim().replace(/[.;]$/, ''))
       .filter(Boolean)
     for (const f of frases) {
