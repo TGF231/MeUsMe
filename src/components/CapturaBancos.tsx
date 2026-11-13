@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BANCOS } from '../nativo/bancos'
+import { BANCOS, BANCOS_PADRAO } from '../nativo/bancos'
 import { Captura, processarCapturas } from '../nativo/captura'
 import { ehAndroid } from '../nativo/plataforma'
 import { Botao } from '../tema/megui-react.mjs'
@@ -40,6 +40,10 @@ export function CapturaBancos() {
     setPacotes(novos)
   }
   const outros = candidatos.filter((c) => !BANCOS[c.pacote])
+  // Banco conhecido aparece se é dos padrão, se já está marcado ou se já mandou aviso com R$ neste aparelho.
+  const conhecidos = Object.entries(BANCOS).filter(
+    ([pacote]) => BANCOS_PADRAO.includes(pacote) || pacotes.includes(pacote) || candidatos.some((c) => c.pacote === pacote),
+  )
 
   return (
     <div className="cartao">
@@ -71,11 +75,13 @@ export function CapturaBancos() {
       )}
 
       <label className="rotulo">Apps lidos</label>
-      {[...Object.entries(BANCOS), ...outros.map((c) => [c.pacote, c.nome] as const)].map(([pacote, nome]) => (
+      {[...conhecidos, ...outros.map((c) => [c.pacote, c.nome] as const)].map(([pacote, nome]) => (
         <label key={pacote} className="check">
           <input type="checkbox" checked={pacotes.includes(pacote)} onChange={() => void alternar(pacote)} />
           {nome}
-          {!BANCOS[pacote] && <span className="motivo"> · mandou {candidatos.find((c) => c.pacote === pacote)?.vezes} aviso(s) com R$</span>}
+          {!pacotes.includes(pacote) && candidatos.some((c) => c.pacote === pacote) && (
+            <span className="motivo"> · mandou {candidatos.find((c) => c.pacote === pacote)?.vezes} aviso(s) com R$</span>
+          )}
         </label>
       ))}
       <p className="motivo">

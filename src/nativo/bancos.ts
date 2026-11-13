@@ -1,13 +1,27 @@
 import { lerValor } from '../util.ts'
 
-/** Pacotes Android lidos por padrão (editável em Finanças > Bancos). */
+/**
+ * Bancos conhecidos, pelo pacote Android: dá o nome na tela e na conta. Os cinco primeiros são lidos por padrão
+ * (Capturas.BANCOS_PADRAO, no Android); os outros aparecem desmarcados em Finanças > Bancos, para a pessoa marcar.
+ */
 export const BANCOS: Record<string, string> = {
   'com.nu.production': 'Nubank',
   'br.com.intermedium': 'Inter',
   'com.mercadopago.wallet': 'Mercado Pago',
   'com.picpay': 'PicPay',
   'br.com.bradesco.next': 'Next',
+  'com.itau': 'Itaú',
+  'com.bradesco': 'Bradesco',
+  'com.santander.app': 'Santander',
+  'br.com.bb.android': 'Banco do Brasil',
+  'br.com.gabba.Caixa': 'Caixa',
+  'com.c6bank.app': 'C6 Bank',
+  'br.com.uol.ps.myaccount': 'PagBank',
+  'br.com.neon': 'Neon',
 }
+
+/** Os lidos por padrão: os mesmos de Capturas.BANCOS_PADRAO, no Android. */
+export const BANCOS_PADRAO = ['com.nu.production', 'br.com.intermedium', 'com.mercadopago.wallet', 'com.picpay', 'br.com.bradesco.next']
 
 /**
  * O que uma notificação de banco pode ser:
