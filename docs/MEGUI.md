@@ -23,7 +23,7 @@ ficaram iguais. As mudanças, pedidas a partir do SPED Tables:
 
 ## 2. O que o MeUsMe já tinha decidido (pedidos de layout)
 
-1. Só três abas (Em ação, Em espera, Finanças); as outras telas são menu de dentro da aba.
+1. Poucas abas (Em ação, Em espera, Notas, Finanças); as outras telas são menu de dentro da aba.
 2. Faixas de navegação de ponta a ponta, sem botões soltos.
 3. Nada de rolagem horizontal em faixa: o que não cabe quebra em outra linha, para tudo ficar à vista.
 4. No celular, a aba aberta da barra de baixo sobe para fora da barra, como marcador de livro, sem engrossar a barra.

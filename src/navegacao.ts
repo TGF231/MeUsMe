@@ -12,7 +12,7 @@ export const useNavegacao = create<{ aba: Aba; projetoAberto: string | null; ir:
 )
 
 /**
- * As abas de verdade são só três: Em ação, Em espera e Finanças (mais Ajustes). Agenda e Histórico abrem dentro de Em
+ * As abas de verdade são quatro: Em ação, Em espera, Notas e Finanças (mais Ajustes). Agenda e Histórico abrem dentro de Em
  * ação, e Tarefas, Rotinas e Projetos dentro de Em espera: o mapa diz de que aba cada tela faz parte, para a faixa acender a certa.
  */
 export const ABA_DA_TELA: Record<Aba, Aba> = {
