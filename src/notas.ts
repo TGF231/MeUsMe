@@ -171,6 +171,11 @@ export function formatar(texto: string, inicio: number, fim: number, formato: Fo
   })()
   const prefixo = PREFIXOS[formato]
   const linhas = texto.slice(comeco, final).split('\n')
+  // Linha vazia (começando uma lista): a marca entra e o cursor fica logo depois dela.
+  if (linhas.length === 1 && !linhas[0].trim()) {
+    const novo = texto.slice(0, comeco) + prefixo + texto.slice(final)
+    return { texto: novo, inicio: comeco + prefixo.length, fim: comeco + prefixo.length }
+  }
   const ja = (l: string) => (formato === 'lista' ? /^\s*[-*]\s+(?!\[[ xX]\])/.test(l) : formato === 'marcar' ? MARCAR.test(l) : /^\s*#{1,3}\s+/.test(l))
   const tirar = linhas.every((l) => !l.trim() || ja(l))
   const novas = linhas.map((l) => {
@@ -199,4 +204,25 @@ export function tirarFeitos(texto: string): string {
       return !m || m[1] === ' '
     })
     .join('\n')
+}
+
+/**
+ * Enter numa linha de lista ou de caixinha: a linha de baixo já começa com a mesma marca (caixinha nova sempre
+ * desmarcada). Enter num item vazio tira a marca e encerra a lista. null quando a linha não é de lista: o Enter
+ * segue normal.
+ */
+export function continuarLista(texto: string, cursor: number): { texto: string; cursor: number } | null {
+  const comeco = texto.lastIndexOf('\n', cursor - 1) + 1
+  const antes = texto.slice(comeco, cursor)
+  const m = /^(\s*)([-*])\s+(\[[ xX]\]\s+)?/.exec(antes)
+  if (!m) return null
+  const marca = `${m[1]}${m[2]} ${m[3] ? '[ ] ' : ''}`
+  const fimDaLinha = (() => {
+    const i = texto.indexOf('\n', cursor)
+    return i < 0 ? texto.length : i
+  })()
+  // Item vazio: o Enter encerra a lista, tirando a marca da linha.
+  if (!texto.slice(comeco + m[0].length, fimDaLinha).trim() && !antes.slice(m[0].length).trim())
+    return { texto: texto.slice(0, comeco) + texto.slice(comeco + m[0].length), cursor: comeco }
+  return { texto: `${texto.slice(0, cursor)}\n${marca}${texto.slice(cursor)}`, cursor: cursor + 1 + marca.length }
 }

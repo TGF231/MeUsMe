@@ -7,7 +7,7 @@ import { GravarRecado, OuvirRecado } from '../components/Recado'
 import { apagarComDesfazer } from '../desfazer'
 import { useNavegacao } from '../navegacao'
 import { ehAndroid } from '../nativo/plataforma'
-import { NOTAS_PARA_FILTRAR, alternarItem, andamentoDaNota, blocos, tirarFeitos, comMaiuscula, formatar, filtrarNotas, itensDaNota, ordenarNotas, restoDaNota, tituloDaNota, trechos, type Formato } from '../notas'
+import { NOTAS_PARA_FILTRAR, alternarItem, andamentoDaNota, blocos, continuarLista, tirarFeitos, comMaiuscula, formatar, filtrarNotas, itensDaNota, ordenarNotas, restoDaNota, tituloDaNota, trechos, type Formato } from '../notas'
 import { useStore } from '../store'
 import { useAgenda } from '../stores/agenda'
 import { useAvisos, useConfig } from '../stores/config'
@@ -204,7 +204,23 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
             </label>
             <BarraFormatar campo={campo} texto={texto} aoMudar={setTexto} />
             <div className="linha topo-alinhado">
-              <textarea ref={campo} id="nota-texto" rows={8} value={texto} onChange={(e) => setTexto(e.target.value)} />
+              <textarea
+                ref={campo}
+                id="nota-texto"
+                rows={8}
+                value={texto}
+                onChange={(e) => setTexto(e.target.value)}
+                onKeyDown={(e) => {
+                  // Enter numa lista continua a lista; com Shift, ou fora de lista, é a quebra normal.
+                  if (e.key !== 'Enter' || e.shiftKey || e.currentTarget.selectionStart !== e.currentTarget.selectionEnd) return
+                  const r = continuarLista(texto, e.currentTarget.selectionStart)
+                  if (!r) return
+                  e.preventDefault()
+                  setTexto(r.texto)
+                  const c = e.currentTarget
+                  requestAnimationFrame(() => c.setSelectionRange(r.cursor, r.cursor))
+                }}
+              />
               {/* Ditar acrescenta no fim: é como a nota de voz ganha texto onde o aparelho não transcreve enquanto grava. */}
               <BotaoVoz onTexto={(falado) => setTexto((t) => [t.trimEnd(), falado].filter(Boolean).join(t.trim() ? '\n' : ''))} />
             </div>

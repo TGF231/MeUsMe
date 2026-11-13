@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { alternarItem, andamentoDaNota, blocos, tirarFeitos, filtrarNotas, formatar, itensDaNota, lerNota, ordenarNotas, restoDaNota, tituloDaNota, trechos } from '../src/notas.ts'
+import { alternarItem, andamentoDaNota, blocos, continuarLista, tirarFeitos, filtrarNotas, formatar, itensDaNota, lerNota, ordenarNotas, restoDaNota, tituloDaNota, trechos } from '../src/notas.ts'
 import type { Nota } from '../src/types.ts'
 
 const viraNota: [string, string][] = [
@@ -130,4 +130,20 @@ test('andamento da lista de marcar', () => {
 
 test('tirar os feitos deixa o resto como estava', () => {
   assert.equal(tirarFeitos('Mercado\n- [ ] pão\n- [x] leite\n- café\n- [X] ovos'), 'Mercado\n- [ ] pão\n- café')
+})
+
+test('formatar: linha vazia ganha a marca, com o cursor depois dela', () => {
+  assert.deepEqual(formatar('Mercado\n', 8, 8, 'marcar'), { texto: 'Mercado\n- [ ] ', inicio: 14, fim: 14 })
+  assert.deepEqual(formatar('', 0, 0, 'titulo'), { texto: '# ', inicio: 2, fim: 2 })
+})
+
+test('formatar: seleção que começa no meio de uma linha pega a linha inteira', () => {
+  assert.equal(formatar('um dois\ntrês', 3, 10, 'lista').texto, '- um dois\n- três')
+})
+
+test('Enter continua a lista e a caixinha (desmarcada), e encerra no item vazio', () => {
+  assert.deepEqual(continuarLista('- pão', 5), { texto: '- pão\n- ', cursor: 8 })
+  assert.deepEqual(continuarLista('- [x] pão', 9), { texto: '- [x] pão\n- [ ] ', cursor: 16 })
+  assert.deepEqual(continuarLista('- pão\n- ', 8), { texto: '- pão\n', cursor: 6 })
+  assert.equal(continuarLista('texto comum', 5), null)
 })
