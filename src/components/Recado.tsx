@@ -100,8 +100,8 @@ export function GravarRecado({ aoGravar, rotulo = 'Gravar um recado', transcreve
   )
 }
 
-/** Toca o recado guardado neste aparelho. */
-export function OuvirRecado({ id, segundos }: { id: string; segundos: number }) {
+/** Toca o recado (ou a nota de voz) guardado neste aparelho. */
+export function OuvirRecado({ id, segundos, de = 'recado' }: { id: string; segundos: number; de?: 'recado' | 'nota' }) {
   const [url, setUrl] = useState<string | null>(null)
   const [faltando, setFaltando] = useState(false)
   const atual = useRef<string | null>(null)
@@ -122,6 +122,7 @@ export function OuvirRecado({ id, segundos }: { id: string; segundos: number }) 
     }
   }, [id])
 
-  if (faltando) return <p className="motivo">O áudio deste recado não está neste aparelho.</p>
-  return url ? <audio className="recado" controls src={url} aria-label={`Recado de voz de ${relogio(segundos)}`} /> : null
+  if (faltando)
+    return <p className="motivo">O áudio {de === 'nota' ? 'desta nota ficou no aparelho que gravou' : 'deste recado não está neste aparelho'}.</p>
+  return url ? <audio className="recado" controls src={url} aria-label={`${de === 'nota' ? 'Nota' : 'Recado'} de voz de ${relogio(segundos)}`} /> : null
 }

@@ -132,7 +132,7 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
       }}
     >
       <div className="form">
-        {nota.audio && <OuvirRecado id={nota.id} segundos={nota.audio.segundos} />}
+        {nota.audio && <OuvirRecado id={nota.id} segundos={nota.audio.segundos} de="nota" />}
         {editando ? (
           <>
             <label className="rotulo" htmlFor="nota-texto">
