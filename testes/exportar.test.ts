@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { converterExtrato, detectarColunas, lerCSV } from '../src/csv.ts'
-import { paraCSV, paraICS, paraMarkdown } from '../src/exportar.ts'
+import { notasParaMarkdown, paraCSV, paraICS, paraMarkdown } from '../src/exportar.ts'
 import type { Passo, Transacao } from '../src/types.ts'
 
 const passo = (id: string, ordem: number, extra: Partial<Passo> = {}): Passo => ({ id, projetoId: 'festa', texto: id, energia: 1, ordem, criadoEm: 0, ...extra })
@@ -94,4 +94,37 @@ test('.ics com compromissos, dia inteiro, lembrete que se repete com alarme, tex
 test('Markdown: a nota do passo vai logo abaixo, como citação, linha a linha', () => {
   const md = paraMarkdown({ projetos: [], passos: [passo('mala', 1, { projetoId: null, nota: 'chave na gaveta\nhttps://exemplo.com' })], capturas: [], ideias: [] }, '2026-11-04')
   assert.match(md, /- \[ \] mala\n {2}> chave na gaveta\n {2}> https:\/\/exemplo\.com/)
+})
+
+test('notas em Markdown: seção por nota, fixada primeiro, títulos de dentro descem', () => {
+  const md = notasParaMarkdown(
+    {
+      projetos: [{ id: 'p', titulo: 'Site', chegada: 'no ar', criadoEm: 1 }],
+      notas: [
+        { id: 'a', texto: 'Senha do wi-fi', origem: 'texto', criadoEm: new Date(2026, 10, 1).getTime() },
+        { id: 'b', texto: '# Reunião\n## Decisões\n- publicar sexta', origem: 'texto', criadoEm: new Date(2026, 10, 2).getTime(), fixada: true, projetoId: 'p' },
+      ],
+    },
+    '2026-11-13',
+  )
+  assert.equal(
+    md,
+    [
+      '# Notas do MeUsMe',
+      '',
+      'Exportadas em 13/11/2026.',
+      '',
+      '## Reunião',
+      '',
+      '_criada em 02/11/2026 · fixada · projeto: Site_',
+      '',
+      '#### Decisões',
+      '- publicar sexta',
+      '',
+      '## Senha do wi-fi',
+      '',
+      '_criada em 01/11/2026_',
+      '',
+    ].join('\n'),
+  )
 })
