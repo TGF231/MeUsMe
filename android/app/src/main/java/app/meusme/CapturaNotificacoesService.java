@@ -41,7 +41,7 @@ public class CapturaNotificacoesService extends NotificationListenerService {
         }
         if (comValor.size() > 1) {
             // Um milissegundo a mais por linha: duas compras de mesmo valor no grupo não viram a mesma chave no app.
-            for (int i = 0; i < comValor.size(); i++) Capturas.adicionar(this, pacote, titulo, comValor.get(i), sbn.getPostTime() + i);
+            for (int i = 0; i < comValor.size(); i++) Capturas.adicionar(this, pacote, titulo, comValor.get(i), sbn.getPostTime() + i, Capturas.JANELA_GRUPO);
         } else {
             Capturas.adicionar(this, pacote, titulo, comValor.size() == 1 && !texto.contains("R$") ? comValor.get(0) : texto, sbn.getPostTime());
         }

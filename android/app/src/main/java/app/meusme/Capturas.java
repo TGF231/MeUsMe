@@ -24,7 +24,11 @@ final class Capturas {
     private static final String VISTAS = "vistas";
     private static final int LIMITE = 300;
     /** Janela em que a mesma notificação repostada (atualização do banco) não entra de novo. */
-    private static final long JANELA_REPETIDA = 10 * 60 * 1000;
+    static final long JANELA_REPETIDA = 10 * 60 * 1000;
+    /** Linha de notificação agrupada: o banco reposta o grupo inteiro ao longo do dia, com as linhas antigas. */
+    static final long JANELA_GRUPO = 24 * 60 * 60 * 1000;
+    /** O registro guarda até a janela maior; cada chamada decide qual vale para ela. */
+    private static final long GUARDAR_VISTAS = JANELA_GRUPO;
 
     static final Set<String> BANCOS_PADRAO = new HashSet<>(
         Arrays.asList("com.nu.production", "br.com.intermedium", "com.mercadopago.wallet", "com.picpay", "br.com.bradesco.next")
@@ -56,7 +60,7 @@ final class Capturas {
      * parte da fila: depois que o app consome a fila, uma repostagem do banco ainda é reconhecida e não vira um
      * segundo lançamento.
      */
-    private static boolean jaVista(Context c, String pacote, String titulo, String texto, long quando) {
+    private static boolean jaVista(Context c, String pacote, String titulo, String texto, long quando, long janela) {
         String chave = pacote + "\n" + titulo + "\n" + texto;
         try {
             JSONObject vistas = new JSONObject(prefs(c).getString(VISTAS, "{}"));
@@ -65,9 +69,9 @@ final class Capturas {
             while (chaves.hasNext()) {
                 String k = chaves.next();
                 long t = vistas.getLong(k);
-                if (Math.abs(quando - t) < JANELA_REPETIDA) atuais.put(k, t);
+                if (Math.abs(quando - t) < GUARDAR_VISTAS) atuais.put(k, t);
             }
-            boolean repetida = atuais.has(chave);
+            boolean repetida = atuais.has(chave) && Math.abs(quando - atuais.getLong(chave)) < janela;
             if (!repetida) atuais.put(chave, quando);
             prefs(c).edit().putString(VISTAS, atuais.toString()).apply();
             return repetida;
@@ -78,7 +82,11 @@ final class Capturas {
     }
 
     static synchronized void adicionar(Context c, String pacote, String titulo, String texto, long quando) {
-        if (jaVista(c, pacote, titulo, texto, quando)) return;
+        adicionar(c, pacote, titulo, texto, quando, JANELA_REPETIDA);
+    }
+
+    static synchronized void adicionar(Context c, String pacote, String titulo, String texto, long quando, long janela) {
+        if (jaVista(c, pacote, titulo, texto, quando, janela)) return;
         try {
             JSONArray fila = new JSONArray(prefs(c).getString(FILA, "[]"));
             JSONObject nova = new JSONObject();
