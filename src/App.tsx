@@ -27,6 +27,7 @@ import { Notas } from './screens/Notas'
 import { Projetos } from './screens/Projetos'
 import { Rotinas, Tarefas } from './screens/Tarefas'
 import { useStore } from './store'
+import { useNotas } from './stores/notas'
 import { AVISO_MS, useAvisos, useConfig } from './stores/config'
 import { useSincronizacao } from './sync/motor'
 import { BotaoVoz } from './components/BotaoVoz'
@@ -198,7 +199,17 @@ function desfazerUltimoAviso(e: KeyboardEvent) {
   fechar(ultimo.id)
 }
 
-function CapturaRapida({ onFechar, comVoz = false }: { onFechar: () => void; comVoz?: boolean }) {
+/** Guarda o texto como nota, sem passar pelo motor, e avisa com Desfazer (captura aberta pelo atalho "Nota por voz"). */
+function guardarNota(texto: string, falado: boolean) {
+  const t = texto.trim()
+  if (!t) return
+  const id = useNotas.getState().criar(t, { origem: falado ? 'ditado' : 'texto' })
+  useAvisos.getState().mostrar('Nota guardada', t.length > 80 ? `${t.slice(0, 80)}…` : t, {
+    acao: { rotulo: 'Desfazer', fazer: () => useNotas.getState().remover(id) },
+  })
+}
+
+function CapturaRapida({ onFechar, comVoz = false, nota = false }: { onFechar: () => void; comVoz?: boolean; nota?: boolean }) {
   const [texto, setTexto] = useState('')
   const [exemplo] = useState(() => EXEMPLOS_DE_CAMPO[Math.floor(Math.random() * EXEMPLOS_DE_CAMPO.length)])
   const janela = useJanelaModal()
@@ -217,7 +228,7 @@ function CapturaRapida({ onFechar, comVoz = false }: { onFechar: () => void; com
       }}
     >
       <Dialogo
-        titulo="Captura rápida"
+        titulo={nota ? 'Nova nota' : 'Captura rápida'}
         role="none"
         aria-modal={undefined}
         aria-label={undefined}
@@ -229,12 +240,13 @@ function CapturaRapida({ onFechar, comVoz = false }: { onFechar: () => void; com
           className="form"
           onSubmit={(e) => {
             e.preventDefault()
-            void organizar(texto)
+            if (nota) guardarNota(texto, false)
+            else void organizar(texto)
             onFechar()
           }}
         >
           <label className="rotulo" htmlFor="captura-rapida">
-            O que está na sua cabeça?
+            {nota ? 'O que anotar?' : 'O que está na sua cabeça?'}
           </label>
           <div className="linha">
             {/* O aria-label repete o rótulo: sem ele, a WebView do Android entrega ao TalkBack só o exemplo como dica. */}
@@ -243,14 +255,16 @@ function CapturaRapida({ onFechar, comVoz = false }: { onFechar: () => void; com
               id="captura-rapida"
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
-              placeholder={`Ex.: ${exemplo}`}
-              aria-label="O que está na sua cabeça?"
+              placeholder={nota ? 'Ex.: senha do wi-fi da sala 3' : `Ex.: ${exemplo}`}
+              aria-label={nota ? 'O que anotar?' : 'O que está na sua cabeça?'}
             />
             {/* Falou, guardou: o ditado passa pelo motor na hora, junto do que já estava escrito. */}
             <BotaoVoz
               iniciar={comVoz}
               onTexto={(falado) => {
-                void organizar([texto.trim(), falado].filter(Boolean).join(' '), true)
+                const junto = [texto.trim(), falado].filter(Boolean).join(' ')
+                if (nota) guardarNota(junto, true)
+                else void organizar(junto, true)
                 onFechar()
               }}
             />
@@ -284,6 +298,8 @@ export default function App() {
   const abas = abasVisiveis(desligados)
   const [capturando, setCapturando] = useState(false)
   const [comVoz, setComVoz] = useState(false)
+  // A captura aberta pelo atalho "Nota por voz" guarda nota.
+  const [paraNota, setParaNota] = useState(false)
   // Texto com que a busca abre (o que já foi digitado na barra de título); false: fechada.
   const [buscando, setBuscando] = useState<string | false>(false)
   // Remonta o campo da barra de título quando a busca fecha, para ele voltar vazio.
@@ -376,6 +392,7 @@ export default function App() {
       }
       if (e.voz || e.abrir) {
         setComVoz(Boolean(e.voz))
+        setParaNota(Boolean(e.nota) && !useConfig.getState().modulosDesligados.includes('notas'))
         setCapturando(true)
       }
     }
@@ -457,7 +474,7 @@ export default function App() {
     <>
       {buscando !== false && <Busca inicial={buscando} onFechar={() => (setBuscando(false), setBuscas((n) => n + 1))} />}
       {novidades && <OQueMudou onFechar={() => setNovidades(false)} />}
-      {capturando && <CapturaRapida comVoz={comVoz} onFechar={() => (setCapturando(false), setComVoz(false))} />}
+      {capturando && <CapturaRapida comVoz={comVoz} nota={paraNota} onFechar={() => (setCapturando(false), setComVoz(false), setParaNota(false))} />}
     </>
   )
 

@@ -7,6 +7,8 @@
     <string name="bloco_captura">Capturar</string>
     <string name="atalho_voz">Capturar por voz</string>
     <string name="atalho_voz_longo">Capturar por voz no MeUsMe</string>
+    <string name="atalho_nota">Nota por voz</string>
+    <string name="atalho_nota_longo">Nova nota por voz no MeUsMe</string>
     <string name="widget_rotulo">Próximo passo</string>
     <string name="widget_vazio">Nada na fila. Capture o que estiver na cabeça.</string>
     <string name="widget_capturar">+ Capturar</string>

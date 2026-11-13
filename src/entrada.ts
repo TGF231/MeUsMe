@@ -12,6 +12,8 @@ export interface Entrada {
   voz?: boolean
   /** Abrir a captura rápida (bloco das Configurações rápidas, V02). */
   abrir?: boolean
+  /** A captura que abrir guarda uma nota, sem passar pelo motor (atalho "Nota por voz"). */
+  nota?: boolean
 }
 
 /** Junta título, texto e link do compartilhamento sem repetir: muitos apps mandam o link dentro do texto. */
@@ -37,5 +39,6 @@ export function lerEntrada(url: string): Entrada | null {
   if (texto) entrada.texto = texto
   if (q.get('voz') === '1') entrada.voz = true
   if (q.get('abrir') === '1') entrada.abrir = true
+  if (q.get('nota') === '1' && (entrada.voz || entrada.abrir)) entrada.nota = true
   return entrada.texto || entrada.voz || entrada.abrir ? entrada : null
 }

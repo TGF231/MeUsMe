@@ -13,4 +13,16 @@
             android:targetPackage="app.meusme"
             android:targetClass="app.meusme.MainActivity" />
     </shortcut>
+    <shortcut
+        android:shortcutId="nota_voz"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/atalho_nota"
+        android:shortcutLongLabel="@string/atalho_nota_longo">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="meusme://captura?voz=1&amp;nota=1"
+            android:targetPackage="app.meusme"
+            android:targetClass="app.meusme.MainActivity" />
+    </shortcut>
 </shortcuts>

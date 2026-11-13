@@ -25,3 +25,9 @@ test('links que não são de entrada, ou vazios, são ignorados', () => {
 test('bloco das Configurações rápidas abre a captura sem voz', () => {
   assert.deepEqual(lerEntrada('meusme://captura?abrir=1'), { abrir: true })
 })
+
+test('atalho "Nota por voz" abre a captura ouvindo, para nota', () => {
+  assert.deepEqual(lerEntrada('meusme://captura?voz=1&nota=1'), { voz: true, nota: true })
+  // Sem abrir a captura, "nota" sozinho não faz nada.
+  assert.equal(lerEntrada('meusme://captura?nota=1'), null)
+})
