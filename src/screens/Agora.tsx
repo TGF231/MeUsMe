@@ -48,7 +48,7 @@ function PendenciasDeHoje({ agora }: { agora: number }) {
       {lembretes.map((l) => (
         <div key={l.id} className="linha entre">
           <span>
-            <Simbolo c="⏰" diz="Lembrete" />
+            <IconeNoTexto nome="lembrete" diz="Lembrete" />
             {l.texto}
           </span>
           <button onClick={() => agenda.concluirLembrete(l.id)}>Feito</button>

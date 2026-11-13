@@ -175,7 +175,7 @@ export function Historico() {
                 {trabalhados.map(({ passo, minutos }) => (
                   <div key={passo!.id} className="registro andamento">
                     <span className="flex">
-                      <Simbolo c="⏱" diz="Em andamento" />
+                      <IconeNoTexto nome="cronometro" diz="Em andamento" />
                       {passo!.texto}
                       <span className="motivo"> · {passo!.feitoEm ? 'concluído em outro dia' : 'ainda em andamento'}</span>
                     </span>

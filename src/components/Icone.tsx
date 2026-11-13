@@ -63,6 +63,18 @@ const CAMINHOS = {
     </>
   ),
   parar: <rect x="6" y="6" width="12" height="12" rx="1.5" />,
+  lembrete: (
+    <>
+      <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" />
+      <path d="M10 20.5a2 2 0 0 0 4 0" />
+    </>
+  ),
+  cronometro: (
+    <>
+      <circle cx="12" cy="13.5" r="7.5" />
+      <path d="M12 9.5v4l2.5 1.5M9.5 3h5M12 3v2.5" />
+    </>
+  ),
 }
 
 export type NomeIcone = keyof typeof CAMINHOS

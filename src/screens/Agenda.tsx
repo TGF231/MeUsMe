@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Simbolo } from '../components/Icone'
+import { IconeNoTexto } from '../components/Icone'
 import { conectarGoogle, ErroGoogle, removerDoGoogle, sincronizarGoogle, temToken } from '../google'
 import { useAgora } from '../hooks'
 import { apagarComDesfazer } from '../desfazer'
@@ -270,7 +270,7 @@ export function RestoDoDia() {
       {itens.length === 0 && <p className="motivo">Nada mais marcado para hoje.</p>}
       {itens.slice(0, 8).map((i) => (
         <p key={i.id} className="linha-dia">
-          <span className="horario">{i.horario}</span> {i.lembrete && <Simbolo c="⏰" diz="Lembrete" />}
+          <span className="horario">{i.horario}</span> {i.lembrete && <IconeNoTexto nome="lembrete" diz="Lembrete" />}
           {i.texto}
           {colados.has(i.id) && (
             <span className="motivo">
