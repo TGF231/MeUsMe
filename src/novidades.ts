@@ -5,6 +5,18 @@
  */
 export const NOVIDADES: { versao: string; itens: string[] }[] = [
   {
+    versao: '0.9.5',
+    itens: [
+      'Notas: uma aba nova. Comece uma captura com “nota” ou “anotação” e ela vai direto para lá, em cartões.',
+      'Nota com título, lista, negrito e caixinhas de marcar; vira tarefa ou projeto, e os itens da lista viram passos.',
+      'Nota de voz e, no Android, o atalho “Nota por voz” ao segurar o ícone do app.',
+      'A aba aberta ficou maior e com cor, embaixo e nos menus de cima.',
+      'Notificações do banco: mais bancos e formatos; compra aguardando confirmação fica em espera e não vira gasto.',
+      'Finanças mostra quanto está guardado em cada cofrinho.',
+      'No computador: densidade Larga em Ajustes, e Ctrl+Shift+Espaço abre a captura já como nota.',
+    ],
+  },
+  {
     versao: '0.9.4',
     itens: [
       'Visual mais limpo: campos preenchidos sem contorno, botões secundários só com contorno e a tela aberta marcada por um fundo, sem linha vermelha.',
