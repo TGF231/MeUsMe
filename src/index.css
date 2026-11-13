@@ -1155,10 +1155,10 @@ kbd {
     scrollbar-width: none;
   }
 
-  /* Ao lado não há linha de cima para a aba aberta passar: ela volta a ser só o item aceso. */
+  /* Ao lado não há linha de cima para a aba aberta passar: fica no lugar, com o contorno de acento inteiro. */
   .abas button.ativo {
     margin-top: 0;
-    border: 0;
+    border: 1px solid var(--acento-linha);
     border-radius: var(--raio);
   }
 
@@ -1201,6 +1201,15 @@ kbd {
     font-size: 0.65rem;
   }
 
+  .abas button.ativo {
+    font-size: 0.75rem;
+  }
+
+  .abas button.ativo svg {
+    width: var(--megui-esp-6);
+    height: var(--megui-esp-6);
+  }
+
   .conteudo {
     max-width: 760px;
     padding: env(safe-area-inset-top) 20px 24px;
@@ -1232,6 +1241,15 @@ kbd {
     gap: 12px;
     padding: 10px 14px;
     font-size: 0.95rem;
+  }
+
+  .abas button.ativo {
+    font-size: 1rem;
+  }
+
+  .abas button.ativo svg {
+    width: var(--megui-esp-6);
+    height: var(--megui-esp-6);
   }
 
   .abas .contador {
