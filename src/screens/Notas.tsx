@@ -571,7 +571,7 @@ export function Notas() {
       {lista.length === 0 ? (
         <p className="motivo">
           {arquivadas.length > 0 ? 'Nenhuma nota à vista: as outras estão arquivadas.' : 'Nenhuma nota ainda.'} Escreva acima, ou comece uma captura com “nota” ou “anotação”: ela vem direto para cá.
-          {!ehAndroid() && ' No teclado, Ctrl+Shift+Espaço abre a captura já como nota.'}
+          {!ehAndroid() && ' No teclado, Ctrl+Espaço aqui (ou Ctrl+Shift+Espaço em qualquer aba) abre a captura já como nota.'}
         </p>
       ) : (
         <>
