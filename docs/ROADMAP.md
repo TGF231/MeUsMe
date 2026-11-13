@@ -25,7 +25,7 @@ Ideias de produto vindas de uma pesquisa com 30 vantagens e 30 desvantagens de c
 | Sincronização com Supabase | servidor ainda não existe | alto: é onde mora o risco de perder dados |
 | Open Finance (Pluggy) | só com respostas simuladas | médio |
 | Google Agenda | sem Client ID | médio; no Windows o login pode nem funcionar. A leitura de outras agendas pelo ID (D08) também só foi conferida com dados simulados |
-| Notificações reais dos bancos | textos de exemplo, não reais (os testes cobrem Nubank, Inter, Mercado Pago, PicPay, Next, Itaú, Bradesco, Santander, BB, Caixa, C6 e PagBank) | médio: o que não for entendido vai para Em espera |
+| Notificações reais dos bancos | textos de exemplo, não reais (os testes cobrem Nubank, Inter, Mercado Pago, PicPay, Next, Itaú, Bradesco, Santander, BB, Caixa, C6 e PagBank) | médio: o que não for entendido vai para Em espera. Para calibrar, Finanças > Bancos > "Últimas notificações lidas" mostra os textos reais e como cada um foi entendido, com Copiar |
 | Login por código | só com servidor simulado | médio |
 | Barra de título do Windows acompanhando o tema | não foi aberto depois da mudança | baixo |
 | Nota de voz e atalho "Nota por voz" no Android | só no navegador; no Android a nota de voz chega sem texto e o atalho nunca foi tocado num aparelho | médio: ver [NOTAS.md](NOTAS.md) |

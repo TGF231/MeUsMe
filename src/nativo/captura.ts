@@ -5,6 +5,7 @@ import { useAvisos } from '../stores/config'
 import { sugerirCategoria, TRANSFERENCIA, useFinancas } from '../stores/financas'
 import { dataISO, reais } from '../util'
 import { BANCOS, lancamentosDaReserva, lerNotificacao } from './bancos'
+import { anotarLeitura, resultadoDaLeitura } from './leituras'
 import { ehAndroid } from './plataforma'
 
 interface CapturaNativa {
@@ -57,6 +58,8 @@ export async function processarCapturas() {
   for (const c of capturas) {
     const banco = nomeDoApp(c.pacote)
     const lido = lerNotificacao(c.titulo, c.texto)
+    // Histórico local do que foi lido e de como foi entendido, para conferir em Finanças > Bancos.
+    anotarLeitura({ quando: c.quando, banco, titulo: c.titulo, texto: c.texto, resultado: resultadoDaLeitura(lido) })
     if (lido?.tipo === 'ignorar') continue
     const contaId = lido && contaPara(banco, lido.tipo === 'movimento' && lido.cartao)
     if (!lido || !contaId) {
