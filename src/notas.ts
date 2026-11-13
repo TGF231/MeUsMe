@@ -81,3 +81,15 @@ export function trechos(texto: string): { texto: string; forte: boolean }[] {
     .map((t, i) => ({ texto: t, forte: i % 2 === 1 }))
     .filter((t) => t.texto)
 }
+
+/**
+ * Os itens de lista da nota, sem as marcas, para virarem passos quando a nota vira projeto. É o caminho da ata de
+ * reunião: decisões e encaminhamentos escritos em lista já saem como a fila do projeto.
+ */
+export function itensDaNota(texto: string): string[] {
+  return blocos(texto)
+    .flatMap((b) => (b.tipo === 'lista' ? b.itens : []))
+    .map((i) => i.replace(/\*\*/g, '').trim())
+    .filter(Boolean)
+    .slice(0, 50)
+}

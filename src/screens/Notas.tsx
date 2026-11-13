@@ -5,7 +5,7 @@ import { Modal } from '../components/Modal'
 import { GravarRecado, OuvirRecado } from '../components/Recado'
 import { apagarComDesfazer } from '../desfazer'
 import { useNavegacao } from '../navegacao'
-import { blocos, ordenarNotas, restoDaNota, tituloDaNota, trechos } from '../notas'
+import { blocos, itensDaNota, ordenarNotas, restoDaNota, tituloDaNota, trechos } from '../notas'
 import { useStore } from '../store'
 import { useAvisos } from '../stores/config'
 import { useNotaAberta, useNotas } from '../stores/notas'
@@ -80,7 +80,10 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
   }
   const virarProjeto = () => {
     guardar()
-    const id = useStore.getState().criarProjeto(titulo, (chegada ?? '').trim())
+    const loja = useStore.getState()
+    const id = loja.criarProjeto(titulo, (chegada ?? '').trim())
+    // Cada item de lista da nota vira um passo, na ordem em que foi escrito.
+    for (const item of itensDaNota(texto)) loja.criarPasso(id, item, 2)
     atualizar(nota.id, { projetoId: id, virou: { tipo: 'projeto', id } })
     onFechar()
     ir('projetos', id)
@@ -107,8 +110,14 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
             <label className="rotulo" htmlFor="nota-texto">
               Texto da nota
             </label>
-            <textarea id="nota-texto" rows={8} value={texto} onChange={(e) => setTexto(e.target.value)} />
-            <p className="motivo">Linha com # vira título, com - vira item de lista e **assim** fica em negrito.</p>
+            <div className="linha topo-alinhado">
+              <textarea id="nota-texto" rows={8} value={texto} onChange={(e) => setTexto(e.target.value)} />
+              {/* Ditar acrescenta no fim: é como a nota de voz ganha texto onde o aparelho não transcreve enquanto grava. */}
+              <BotaoVoz onTexto={(falado) => setTexto((t) => [t.trimEnd(), falado].filter(Boolean).join(t.trim() ? '\n' : ''))} />
+            </div>
+            <p className="motivo">
+              Linha com # vira título, com - vira item de lista e **assim** fica em negrito.{nota.audio && ' Para passar o áudio para texto, ouça e dite pelo microfone.'}
+            </p>
           </>
         ) : (
           <NotaLida texto={texto} />
@@ -162,6 +171,11 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
               Como saber que o projeto “{titulo}” terminou?
             </label>
             <input id="nota-chegada" value={chegada} onChange={(e) => setChegada(e.target.value)} placeholder="Ex.: proposta enviada ao cliente" />
+            {itensDaNota(texto).length > 0 && (
+              <p className="motivo">
+                {itensDaNota(texto).length === 1 ? 'O item da lista vira o primeiro passo.' : `Os ${itensDaNota(texto).length} itens da lista viram passos, na mesma ordem.`}
+              </p>
+            )}
             <div className="linha">
               <button type="button" onClick={virarProjeto} disabled={!chegada.trim()}>
                 Criar projeto

@@ -37,7 +37,7 @@ const NOME_DO_COFRE = /\b(cofrinho|caixinha|porquinho|reserva)\s+(?:d[eo]\s+)?(.
 
 // Movimentação confirmada, no passado: vence qualquer frase de venda que venha junto na mesma notificação.
 const SAIU =
-  /compra\b.{0,80}\b(aprovad|realizad|efetuad|confirmad)|(aprovad|realizad|efetuad)a?\b.{0,40}\bcompra|voc[eê] (pagou|comprou|enviou|transferiu|sacou|fez (um|uma) (pix|transfer|pagamento|compra))|pagamento\b.{0,80}\b(aprovad|realizad|efetuad|confirmad|enviad)|pix (enviado|realizado|feito)|transfer[eê]ncia\b.{0,40}\b(enviad|realizad|feita|efetuad)|d[eé]bito\b.{0,40}\b(realizad|efetuad|aprovad)|debitad|saque\b.{0,30}\b(realizad|efetuad)/i
+  /compra\b.{0,80}\b(aprovad|realizad|efetuad|confirmad)|transa[cç][aã]o\b.{0,40}\b(aprovad|realizad|efetuad)|(aprovad|realizad|efetuad)a?\b.{0,40}\bcompra|voc[eê] (pagou|comprou|enviou|transferiu|sacou|fez (um|uma) (pix|transfer|pagamento|compra))|pagamento\b.{0,80}\b(aprovad|realizad|efetuad|confirmad|enviad)|pix (enviado|realizado|feito)|transfer[eê]ncia\b.{0,40}\b(enviad|realizad|feita|efetuad)|d[eé]bito\b.{0,40}\b(realizad|efetuad|aprovad)|debitad|saque\b.{0,30}\b(realizad|efetuad)/i
 const ENTROU =
   /voc[eê] recebeu|recebeu (um|uma) (pix|transfer|pagamento|dep)|(pix|transfer[eê]ncia|pagamento|dep[oó]sito|ted|doc)\b.{0,30}\brecebid|(entrou|caiu) na (sua )?conta|creditad|estorn|reembols|devolu[cç][aã]o/i
 // "Você recebeu" seguido de algo que não é dinheiro na conta: é oferta.
@@ -59,18 +59,39 @@ const ENTRADA_SOLTA = /receb|entrou|dep[oó]sito/i
 const SAIDA_SOLTA = /compra|pagamento|pagou|\bpago\b|enviou|enviad|d[eé]bito|saque/i
 
 // Padrões para extrair estabelecimento ou contraparte, aplicados ao texto após o valor.
+// "em 12/11", "em 12/11 14:32": data, não lugar.
+const DATA = String.raw`\d{1,2}\/\d{1,2}`
+
 const ALVOS = [
-  /\bem\s+(.+?)(?=\s+(?:para o|no|com o|pelo) cart|\s+[àa]s?\s+\d|\s+foi\b|[.;,!]|$)/i,
+  new RegExp(String.raw`\bem\s+(?!${DATA})(.+?)(?=\s+(?:para o|no|com o|pelo) cart|\s+[àa]s?\s+\d|\s+foi\b|[.;,!]|$)`, 'i'),
   /\bpara\s+(?!o cart)(.+?)(?=\s+foi\b|\s+com sucesso|[.;,!]|$)/i,
   /\bde\s+(?!R\$)(.+?)(?=\s+foi\b|\s+na sua|[.;,!]|$)/i,
+  // "Débito automático de R$ 89,90 da CLARO": da/do, menos "da sua conta" e afins.
+  /\b(?:da|do)\s+(?!sua\b|seu\b|conta\b|cart|app\b|banco\b)(.+?)(?=\s+foi\b|\s+(?:realizad|efetuad|aprovad)|[.;,!]|$)/i,
   /\b(?:a|à|ao)\s+(.+?)(?=[.;,!]|$)/i,
+]
+
+// Sem preposição ("R$ 45,00 MERCADO LIVRE cartão final 9999"): o nome em maiúsculas logo depois do valor.
+const NOME_EM_MAIUSCULAS = /^\s*([A-ZÀ-Ý][A-ZÀ-Ý0-9*&'.-]*(?:\s+(?!\d+(?:[/:]|\s|$))[A-ZÀ-Ý0-9*&'.-]+)*)/
+
+// Sem nome nenhum: o tipo da movimentação diz mais que o nome do banco.
+const TIPOS: [RegExp, string][] = [
+  [/d[eé]bito autom[aá]tico/i, 'Débito automático'],
+  [/boleto/i, 'Boleto'],
+  [/saque/i, 'Saque'],
+  [/\bpix\b/i, 'Pix'],
+  [/transfer[eê]ncia|\bted\b|\bdoc\b/i, 'Transferência'],
+  [/venda/i, 'Venda'],
+  [/compra/i, 'Compra'],
 ]
 
 const limpar = (s: string) =>
   s
     .replace(/\s+/g, ' ')
     .replace(/\s*(com final|final)\s*\d+.*$/i, '')
-    .replace(/\s+(aprovad[ao]|realizad[ao]|confirmad[ao]|efetuad[ao])\b.*$/i, '')
+    .replace(/\s+(aprovad[ao]|realizad[ao]|confirmad[ao]|efetuad[ao]|enviad[ao]|recebid[ao]|conclu[ií]d[ao]|ser[aá]|com sucesso)\b.*$/i, '')
+    // Data e hora no fim ("PADARIA 12/11 09:10") não são parte do nome.
+    .replace(/\s+\d{1,2}\/\d{1,2}(?:\/\d{2,4})?(?:\s+\d{1,2}:\d{2})?.*$/, '')
     .trim()
     .slice(0, 60)
 
@@ -115,13 +136,21 @@ export function lerNotificacao(titulo: string, texto: string): NotificacaoLida |
 
   const depoisDoValor = tudo.slice(tudo.indexOf(m[0]) + m[0].length)
   let descricao = ''
+  // Um nome serve se tem duas letras e não carrega o próprio valor ("boleto de R$ 230").
+  const serve = (s: string) => s.length >= 2 && !/R\$/.test(s) && !/^\d/.test(s)
   for (const re of ALVOS) {
     const a = depoisDoValor.match(re) ?? texto.match(re)
-    if (a && limpar(a[1]).length >= 2) {
+    if (a && serve(limpar(a[1]))) {
       descricao = limpar(a[1])
       break
     }
   }
+  if (!descricao) {
+    const nome = depoisDoValor.match(NOME_EM_MAIUSCULAS)
+    // Uma palavra em maiúsculas que é só sigla da frase ("EM", "NO") não é nome.
+    if (nome && serve(limpar(nome[1])) && !/^(EM|NO|NA|DE|DA|DO|PARA|VALOR)$/.test(limpar(nome[1]))) descricao = limpar(nome[1])
+  }
+  if (!descricao) descricao = TIPOS.find(([re]) => re.test(tudo))?.[1] ?? ''
 
   return {
     tipo: 'movimento',

@@ -2198,6 +2198,24 @@ button.perigo:hover {
   text-overflow: ellipsis;
 }
 
+/* Texto longo com o microfone ao lado, alinhado ao topo do campo. */
+.linha.topo-alinhado {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.linha.topo-alinhado > textarea {
+  flex: 1;
+  min-width: 0;
+}
+
+/* A nota é texto corrido, não uma colagem de lista: fonte e corpo do texto, não os do mono das outras áreas. */
+textarea#nota-texto {
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: var(--megui-tipo-corpo-altura);
+}
+
 .nota-lida {
   display: flex;
   flex-direction: column;
