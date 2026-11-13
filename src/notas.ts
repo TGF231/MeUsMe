@@ -229,3 +229,11 @@ export function continuarLista(texto: string, cursor: number): { texto: string; 
     return { texto: texto.slice(0, comeco) + texto.slice(comeco + m[0].length), cursor: comeco }
   return { texto: `${texto.slice(0, cursor)}\n${marca}${texto.slice(cursor)}`, cursor: cursor + 1 + marca.length }
 }
+
+/** A mesma nota com todas as caixinhas desmarcadas: a lista de mala ou de mercado pronta para usar de novo. */
+export function desmarcarTudo(texto: string): string {
+  return texto
+    .split('\n')
+    .map((l) => (MARCAR.test(l) ? l.replace(/\[[xX]\]/, '[ ]') : l))
+    .join('\n')
+}

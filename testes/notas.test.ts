@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { alternarItem, andamentoDaNota, blocos, continuarLista, tirarFeitos, filtrarNotas, formatar, itensDaNota, lerNota, ordenarNotas, restoDaNota, tituloDaNota, trechos } from '../src/notas.ts'
+import { alternarItem, andamentoDaNota, blocos, continuarLista, desmarcarTudo, tirarFeitos, filtrarNotas, formatar, itensDaNota, lerNota, ordenarNotas, restoDaNota, tituloDaNota, trechos } from '../src/notas.ts'
 import type { Nota } from '../src/types.ts'
 
 const viraNota: [string, string][] = [
@@ -152,4 +152,8 @@ test('título sem a marca da caixinha; caixinha vazia não aparece', () => {
   assert.equal(tituloDaNota('- [ ] pão\n- [x] leite'), 'pão')
   assert.deepEqual(blocos('- [ ] pão\n- [ ]'), [{ tipo: 'marcar', itens: [{ texto: 'pão', feito: false, linha: 0 }] }])
   assert.equal(restoDaNota('Mercado\n- [ ]'), '')
+})
+
+test('usar de novo: todas as caixinhas desmarcadas, o resto igual', () => {
+  assert.equal(desmarcarTudo('Mala\n- [x] escova\n- [X] carregador\n- [ ] meias\n- lista comum [x]'), 'Mala\n- [ ] escova\n- [ ] carregador\n- [ ] meias\n- lista comum [x]')
 })

@@ -7,7 +7,7 @@ import { GravarRecado, OuvirRecado } from '../components/Recado'
 import { apagarComDesfazer } from '../desfazer'
 import { useNavegacao } from '../navegacao'
 import { ehAndroid } from '../nativo/plataforma'
-import { NOTAS_PARA_FILTRAR, alternarItem, andamentoDaNota, blocos, continuarLista, tirarFeitos, comMaiuscula, formatar, filtrarNotas, itensDaNota, ordenarNotas, restoDaNota, tituloDaNota, trechos, type Formato } from '../notas'
+import { NOTAS_PARA_FILTRAR, alternarItem, andamentoDaNota, blocos, continuarLista, desmarcarTudo, tirarFeitos, comMaiuscula, formatar, filtrarNotas, itensDaNota, ordenarNotas, restoDaNota, tituloDaNota, trechos, type Formato } from '../notas'
 import { useStore } from '../store'
 import { useAgenda } from '../stores/agenda'
 import { useAvisos, useConfig } from '../stores/config'
@@ -267,6 +267,22 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
             }}
           >
             Tirar os feitos
+          </button>
+        )}
+        {!editando && andamentoDaNota(texto) && (
+          <button
+            type="button"
+            className="discreto"
+            onClick={() => {
+              // Cópia nova, desmarcada; a original fica como está (o registro do que já foi feito).
+              const id = useNotas.getState().criar(desmarcarTudo(texto), { origem: 'texto', ...(anexada && { projetoId: anexada }) })
+              useNotaAberta.getState().abrir(id)
+              useAvisos.getState().mostrar('Cópia criada', `${titulo}, com tudo desmarcado`, {
+                acao: { rotulo: 'Desfazer', fazer: () => useNotas.getState().remover(id) },
+              })
+            }}
+          >
+            Usar de novo (cópia desmarcada)
           </button>
         )}
         <div className="linha">
