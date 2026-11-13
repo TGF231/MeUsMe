@@ -49,6 +49,8 @@ ficaram iguais. As mudanças, pedidas a partir do SPED Tables:
 
 ## 4. Propostas para a definição do MegUI
 
+Os valores novos estão prontos para colar, no formato do `megui.tokens.json`, em [megui-propostas.tokens.json](megui-propostas.tokens.json).
+
 O MegUI descreve o retrato em uma frase ("abas colapsam em botão de menu, coluna única, ação primária estica"). O
 MeUsMe é o primeiro app da família feito para o toque, e as regras abaixo saíram do uso. Nenhuma pede token novo de
 cor; as medidas novas estão marcadas.

@@ -1,0 +1,67 @@
+{
+  "$schema": "megui/tokens/1",
+  "nota": "Propostas do MeUsMe para megui.tokens.json (docs/MEGUI.md, seção 4). Cada bloco diz onde entra no arquivo do MegUI. Nada aqui é usado pelo MeUsMe até o gerador produzir os tokens; hoje o app chega nesses valores somando tokens que já existem.",
+
+  "acrescentar": {
+    "cor.claro": {
+      "fieldBorder": "#748AA0"
+    },
+    "cor.escuro": {
+      "fieldBorder": "#5F768E"
+    },
+    "cor.nota": "fieldBorder é o limite de campo com 3:1 (hover do campo, campo de várias linhas, caixa de marcar). Os valores são os do SPED Tables (tema._EXTENSAO). Faltam ainda badSoft, accentText e onBad, que o SPED Tables também declara: copiar os valores de lá.",
+
+    "apelidos": {
+      "line-field": "fieldBorder",
+      "nav-active-fill": "accentSoft",
+      "nav-active-line": "accentLinha"
+    },
+
+    "estado": {
+      "navegacaoAtiva": {
+        "bg": "accentSoft",
+        "fg": "ink",
+        "borda": "accentLinha",
+        "peso": 700,
+        "nota": "Variante da aba ativa para apps com poucas abas de navegação principal (barra de baixo, menu da aba). A pílula em border continua sendo a aba ativa padrão (planilha, SPED Tables)."
+      }
+    },
+
+    "densidade": {
+      "larga": {
+        "multiplicador": 1.25,
+        "alturaLinha": 32,
+        "alturaControle": 36,
+        "nota": "Arredondado para a grade de 4. Corpo sobe um meio passo (13 → 15px). Só na janela de computador; no toque o alvo já é o de retrato."
+      }
+    },
+
+    "toque": {
+      "nota": "Retrato e toque. Hoje o MegUI só diz que o alvo de retrato é 44.",
+      "corpo": 16,
+      "anelFoco": 2,
+      "alvo": 44,
+      "acaoPrimaria": 72,
+      "distanciaDaBarra": 24,
+      "barraInferior": {
+        "abasMax": 5,
+        "marcadorSobe": 18,
+        "nota": "A aba aberta sobe espaco.4 + espaco.meio para fora da barra, com raio só em cima. Acima de 5 seções, botão de menu."
+      }
+    },
+
+    "layout.nota": {
+      "cartao": {
+        "ladoMin": { "compacta": 144, "normal": 192, "larga": 240 },
+        "dobra": 16,
+        "nota": "Cartão quadrado de nota com o canto de cima recortado e um triângulo border2 como dobra, sem sombra."
+      }
+    },
+
+    "icone.nomes": ["microfone", "parar", "lembrete", "cronometro"]
+  },
+
+  "trocar": {
+    "layout.acaoFlutuante.nota": "Em retrato, a faixa de ações quebra em linhas (flex-wrap) em vez de virar linha rolável (proposta 2)."
+  }
+}
