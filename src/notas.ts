@@ -93,3 +93,22 @@ export function itensDaNota(texto: string): string[] {
     .filter(Boolean)
     .slice(0, 50)
 }
+
+const semAcento = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+
+/** Filtro da tela de Notas: sem acento e sem maiúscula, todas as palavras no texto ou no nome do projeto. */
+export function filtrarNotas<N extends Pick<Nota, 'texto'>>(notas: N[], termo: string, projetoDe: (n: N) => string | undefined = () => undefined): N[] {
+  const palavras = semAcento(termo).split(/\s+/).filter(Boolean)
+  if (palavras.length === 0) return notas
+  return notas.filter((n) => {
+    const alvo = semAcento(`${n.texto} ${projetoDe(n) ?? ''}`)
+    return palavras.every((p) => alvo.includes(p))
+  })
+}
+
+/** A partir de quantas notas a tela mostra o filtro. */
+export const NOTAS_PARA_FILTRAR = 7

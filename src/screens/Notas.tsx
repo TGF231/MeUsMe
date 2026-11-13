@@ -5,7 +5,7 @@ import { Modal } from '../components/Modal'
 import { GravarRecado, OuvirRecado } from '../components/Recado'
 import { apagarComDesfazer } from '../desfazer'
 import { useNavegacao } from '../navegacao'
-import { blocos, itensDaNota, ordenarNotas, restoDaNota, tituloDaNota, trechos } from '../notas'
+import { NOTAS_PARA_FILTRAR, blocos, filtrarNotas, itensDaNota, ordenarNotas, restoDaNota, tituloDaNota, trechos } from '../notas'
 import { useStore } from '../store'
 import { useAvisos } from '../stores/config'
 import { useNotaAberta, useNotas } from '../stores/notas'
@@ -275,8 +275,12 @@ export function Notas() {
   const projetos = useStore((s) => s.projetos)
   const { id: aberta, abrir } = useNotaAberta()
   const [texto, setTexto] = useState('')
+  const [filtro, setFiltro] = useState('')
   const nomeDoProjeto = new Map(projetos.filter((p) => !p.concluidoEm).map((p) => [p.id, p.titulo]))
   const notaAberta = notas.find((n) => n.id === aberta)
+  // Com poucas notas o filtro some; o que estava escrito nele deixa de valer.
+  const termo = notas.length >= NOTAS_PARA_FILTRAR ? filtro : ''
+  const visiveis = filtrarNotas(ordenarNotas(notas), termo, (n) => (n.projetoId ? nomeDoProjeto.get(n.projetoId) : undefined))
 
   return (
     <section className="tela">
@@ -324,11 +328,30 @@ export function Notas() {
           Nenhuma nota ainda. Escreva acima, ou comece uma captura com “nota” ou “anotação”: ela vem direto para cá.
         </p>
       ) : (
-        <ul className="notas" aria-label="Notas">
-          {ordenarNotas(notas).map((n) => (
-            <Cartao key={n.id} nota={n} projeto={n.projetoId ? nomeDoProjeto.get(n.projetoId) : undefined} onAbrir={() => abrir(n.id)} />
-          ))}
-        </ul>
+        <>
+          {notas.length >= NOTAS_PARA_FILTRAR && (
+            <div className="filtro-notas">
+              <label className="so-leitor" htmlFor="filtro-notas">
+                Filtrar notas
+              </label>
+              <input id="filtro-notas" type="search" value={filtro} onChange={(e) => setFiltro(e.target.value)} placeholder="Filtrar notas" />
+            </div>
+          )}
+          {visiveis.length === 0 ? (
+            <p className="motivo" role="status">
+              Nenhuma nota com “{filtro.trim()}”.{' '}
+              <button type="button" className="mini-botao" onClick={() => setFiltro('')}>
+                Limpar o filtro
+              </button>
+            </p>
+          ) : (
+            <ul className="notas" aria-label={filtro.trim() ? `Notas com “${filtro.trim()}”` : 'Notas'}>
+              {visiveis.map((n) => (
+                <Cartao key={n.id} nota={n} projeto={n.projetoId ? nomeDoProjeto.get(n.projetoId) : undefined} onAbrir={() => abrir(n.id)} />
+              ))}
+            </ul>
+          )}
+        </>
       )}
 
       {notaAberta && <NotaAberta key={notaAberta.id} nota={notaAberta} onFechar={() => abrir(null)} />}

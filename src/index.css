@@ -2234,6 +2234,11 @@ textarea#nota-texto {
   line-height: var(--megui-tipo-corpo-altura);
 }
 
+/* Filtro acima da grade de notas, na largura toda. */
+.filtro-notas > input {
+  width: 100%;
+}
+
 .nota-lida {
   display: flex;
   flex-direction: column;

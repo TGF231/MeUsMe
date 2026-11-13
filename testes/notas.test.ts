@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { blocos, itensDaNota, lerNota, ordenarNotas, restoDaNota, tituloDaNota, trechos } from '../src/notas.ts'
+import { blocos, filtrarNotas, itensDaNota, lerNota, ordenarNotas, restoDaNota, tituloDaNota, trechos } from '../src/notas.ts'
 import type { Nota } from '../src/types.ts'
 
 const viraNota: [string, string][] = [
@@ -74,4 +74,12 @@ test('ordem: fixadas primeiro, depois a mexida mais recente', () => {
 test('itens da lista viram passos, sem as marcas', () => {
   assert.deepEqual(itensDaNota('# Ata\nDecidido:\n- enviar **proposta**\n- revisar contrato\n\ntexto\n* ligar para Ana'), ['enviar proposta', 'revisar contrato', 'ligar para Ana'])
   assert.deepEqual(itensDaNota('sem lista'), [])
+})
+
+test('filtro: sem acento, todas as palavras, também pelo projeto', () => {
+  const notas = [{ texto: 'Reunião com o cliente' }, { texto: 'Senha do wi-fi', p: 'Escritório' }, { texto: 'Ideia' }]
+  const projeto = (n: { p?: string }) => n.p
+  assert.deepEqual(filtrarNotas(notas, 'REUNIAO cliente').map((n) => n.texto), ['Reunião com o cliente'])
+  assert.deepEqual(filtrarNotas(notas, 'escritorio', projeto).map((n) => n.texto), ['Senha do wi-fi'])
+  assert.equal(filtrarNotas(notas, '   ').length, 3)
 })
