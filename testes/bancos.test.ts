@@ -28,6 +28,9 @@ const casos: [string, string, string, Esperado][] = [
   ['transferência enviada com sucesso', 'Next', 'Transferência de R$ 500,00 para JOÃO enviada com sucesso.', { valor: -50000, descricao: 'JOÃO' }],
   ['PagBank: venda na maquininha', 'PagBank', 'Você recebeu uma venda de R$ 30,00 na maquininha.', { valor: 3000, descricao: 'Venda' }],
   ['Pix agendado vai para Em espera', 'Inter', 'Pix agendado de R$ 300,00 para Maria será enviado amanhã.', null],
+  ['Pix devolvido é entrada', 'Nubank', 'Seu Pix de R$ 50,00 para João foi devolvido.', { valor: 5000 }],
+  ['cashback que caiu na conta', 'Mercado Pago', 'Seu cashback de R$ 5,00 caiu na conta.', { valor: 500, descricao: 'Cashback' }],
+  ['salário que caiu, com venda junto', 'Inter', 'Seu salário de R$ 3.200,00 caiu! Aproveite para investir.', { valor: 320000, descricao: 'Salário' }],
   ['estorno é entrada', 'Estorno', 'Estorno de R$ 35,90 da compra em IFOOD.', { valor: 3590 }],
 
   // Cofrinhos, caixinhas e porquinhos: dinheiro que muda de lugar
@@ -50,6 +53,8 @@ const casos: [string, string, string, Esperado][] = [
   ['produto à venda', 'Shopping', 'Fone bluetooth por apenas R$ 89,90 com frete grátis.', 'propaganda'],
 
   // Não aconteceu ou não pede decisão
+  ['compra aguardando confirmação vai para Em espera', 'Inter', 'Compra de R$ 500,00 em LOJA X aguardando sua confirmação no app.', null],
+  ['alerta de segurança vai para Em espera', 'Nubank', 'Você reconhece esta compra de R$ 799,00 em ELETRO Y? Toque para responder.', null],
   ['compra recusada', 'Compra não autorizada', 'Compra de R$ 250,00 em LOJA Y não autorizada.', 'recusada'],
   ['compra negada', 'Compra negada', 'Sua compra de R$ 99,90 em SITE Z foi negada por limite insuficiente.', 'recusada'],
   ['limite não é gasto', 'Limite disponível', 'Seu limite disponível é de R$ 2.000,00.', 'informativo'],

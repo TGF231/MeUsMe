@@ -29,6 +29,9 @@ const DINHEIRO = /R\$\s?(\d{1,3}(?:\.\d{3})+(?:,\d{2})?|\d+(?:,\d{2})?)/i
 const RECUSADA =
   /recusad|negad|n[aã]o (foi )?(autorizad|aprovad|conclu[ií]d|realizad|efetuad|processad)|n[aã]o conseguimos|n[aã]o foi poss[ií]vel|falhou|tentativa de (compra|pagamento)|bloquead|suspeit/i
 
+// Compra que ainda espera confirmação, ou alerta de segurança: pede decisão (Em espera), não é gasto ainda.
+const PENDENTE = /aguardando|sua confirma[cç][aã]o|confirme\b|reconhece (esta|essa|a) compra|foi voc[eê]\?/i
+
 // Cofrinho (Mercado Pago, PicPay), Caixinha (Nubank), Porquinho (Inter) e Reservas (Mercado Pago).
 const COFRE = /cofrinho|caixinha|porquinho|\breservas?\b/i
 const GUARDOU = /guardou|guardad[oa]|reservou|reservad[oa]|aplicou|aplicad[oa]|depositou|adicionou|dinheiro guardado|dep[oó]sito (realizado|feito|conclu)/i
@@ -39,7 +42,7 @@ const NOME_DO_COFRE = /\b(cofrinho|caixinha|porquinho|reserva)\s+(?:d[eo]\s+)?(.
 const SAIU =
   /compra\b.{0,80}\b(aprovad|realizad|efetuad|confirmad)|transa[cç][aã]o\b.{0,40}\b(aprovad|realizad|efetuad)|(aprovad|realizad|efetuad)a?\b.{0,40}\bcompra|voc[eê] (pagou|comprou|enviou|transferiu|sacou|fez (um|uma) (pix|transfer|pagamento|compra))|pagamento\b.{0,80}\b(aprovad|realizad|efetuad|confirmad|enviad)|pix (enviado|realizado|feito)|transfer[eê]ncia\b.{0,40}\b(enviad|realizad|feita|efetuad)|d[eé]bito\b.{0,40}\b(realizad|efetuad|aprovad)|debitad|saque\b.{0,30}\b(realizad|efetuad)/i
 const ENTROU =
-  /voc[eê] recebeu|recebeu (um|uma) (pix|transfer|pagamento|dep)|(pix|transfer[eê]ncia|pagamento|dep[oó]sito|ted|doc)\b.{0,30}\brecebid|(entrou|caiu) na (sua )?conta|creditad|estorn|reembols|devolu[cç][aã]o/i
+  /voc[eê] recebeu|recebeu (um|uma) (pix|transfer|pagamento|dep)|(pix|transfer[eê]ncia|pagamento|dep[oó]sito|ted|doc)\b.{0,30}\brecebid|(entrou|caiu) na (sua )?conta|(sal[aá]rio|pagamento|pix|dinheiro|cashback|transfer[eê]ncia|rendimento)\b.{0,40}\b(caiu|entrou|chegou)\b|creditad|estorn|reembols|devolu[cç][aã]o|devolvid/i
 // "Você recebeu" seguido de algo que não é dinheiro na conta: é oferta.
 const PREMIO =
   /(recebeu|ganhou|tem|conquistou|liberamos|liberou)\b.{0,50}\b(cupom|cupons|desconto|oferta|convite|proposta|limite|cr[eé]dito (pr[eé]|dispon|liberad|aprovad)|voucher|vale[- ]|pontos|milhas|b[oô]nus|chance)/i
@@ -77,6 +80,9 @@ const NOME_EM_MAIUSCULAS = /^\s*([A-ZÀ-Ý][A-ZÀ-Ý0-9*&'.-]*(?:\s+(?!\d+(?:[/:
 // Sem nome nenhum: o tipo da movimentação diz mais que o nome do banco.
 const TIPOS: [RegExp, string][] = [
   [/d[eé]bito autom[aá]tico/i, 'Débito automático'],
+  [/cashback/i, 'Cashback'],
+  [/sal[aá]rio/i, 'Salário'],
+  [/devolvid|devolu[cç][aã]o/i, 'Devolução'],
   [/boleto/i, 'Boleto'],
   [/saque/i, 'Saque'],
   [/\bpix\b/i, 'Pix'],
@@ -109,6 +115,7 @@ export function lerNotificacao(titulo: string, texto: string): NotificacaoLida |
   if (!centavos) return null
 
   if (RECUSADA.test(tudo)) return { tipo: 'ignorar', motivo: 'recusada' }
+  if (PENDENTE.test(tudo)) return null
 
   if (COFRE.test(tudo)) {
     const resgate = RESGATOU.test(tudo)
@@ -134,12 +141,19 @@ export function lerNotificacao(titulo: string, texto: string): NotificacaoLida |
   const entrada = entrou || (!saiu && ENTRADA_SOLTA.test(tudo))
   if (!entrada && !saiu && !SAIDA_SOLTA.test(tudo)) return null
 
-  const depoisDoValor = tudo.slice(tudo.indexOf(m[0]) + m[0].length)
+  // O nome é procurado só na frase do valor: a frase seguinte costuma ser venda ("Aproveite para investir").
+  const posicao = tudo.indexOf(m[0])
+  const fimDaFrase = /[!?]|\.(?=\s|$)/g
+  fimDaFrase.lastIndex = posicao + m[0].length
+  const fim = fimDaFrase.exec(tudo)?.index ?? tudo.length
+  const inicio = Math.max(...['. ', '! ', '? '].map((s) => tudo.lastIndexOf(s, posicao)).map((i) => (i < 0 ? 0 : i + 2)))
+  const frase = tudo.slice(inicio, fim)
+  const depoisDoValor = tudo.slice(posicao + m[0].length, fim)
   let descricao = ''
   // Um nome serve se tem duas letras e não carrega o próprio valor ("boleto de R$ 230").
   const serve = (s: string) => s.length >= 2 && !/R\$/.test(s) && !/^\d/.test(s)
   for (const re of ALVOS) {
-    const a = depoisDoValor.match(re) ?? texto.match(re)
+    const a = depoisDoValor.match(re) ?? frase.match(re)
     if (a && serve(limpar(a[1]))) {
       descricao = limpar(a[1])
       break
