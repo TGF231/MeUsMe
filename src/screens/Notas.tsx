@@ -168,7 +168,8 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
               Editar
             </button>
           )}
-          <button type="button" aria-pressed={Boolean(nota.fixada)} onClick={() => atualizar(nota.id, { fixada: !nota.fixada })}>
+          {/* Texto que muda já diz o estado: sem aria-pressed, o leitor não ouve "Desafixar, pressionado". */}
+          <button type="button" onClick={() => atualizar(nota.id, { fixada: !nota.fixada })}>
             {nota.fixada ? 'Desafixar' : 'Fixar no topo'}
           </button>
         </div>
