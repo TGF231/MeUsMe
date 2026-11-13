@@ -349,7 +349,10 @@ function Detalhe({ id, onVoltar }: { id: string; onVoltar: () => void }) {
               <h2>Notas deste projeto</h2>
               {ordenarNotas(notas).map((n) => (
                 <div key={n.id} className="cartao linha entre">
-                  <span>{tituloDaNota(n.texto) || 'Nota de voz'}</span>
+                  <span>
+                    {tituloDaNota(n.texto) || 'Nota de voz'}
+                    {n.arquivada && <span className="motivo"> · arquivada</span>}
+                  </span>
                   <button
                     className="discreto"
                     onClick={() => {
