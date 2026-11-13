@@ -75,3 +75,19 @@ estado e a fila com tantos trabalhadores quanto a demanda pedir.
 2. Testar a nota de voz num Android real.
 3. ~~Criar `src/ia/` com a implementação "aparelho" atrás da interface.~~ Feito: a nota de voz já transcreve por `provedorAtual()`.
 4. Campo de chave do cliente em Ajustes, com o provedor escolhido.
+
+## 6. Para revisar o código
+
+Uma ordem de leitura, do que não depende de nada ao que liga tudo:
+
+1. `src/notas.ts` com `testes/notas.test.ts` ao lado: funções puras (texto entra, texto sai). Cada teste mostra um
+   caso de uso; vale ler o teste antes da função.
+2. `src/stores/notas.ts`: a loja (zustand com `persist`), três ações e a nota aberta.
+3. `src/screens/Notas.tsx`: a tela. Comece por `Notas()` no fim do arquivo, depois `Cartao`, `NotaAberta` (o
+   rascunho que só existe depois de editar é a parte mais delicada) e `BarraFormatar`.
+4. Onde a nota encosta no resto: `src/motor/executar.ts` (desvio do "nota:"), `src/screens/Caixa.tsx` ("Guardar
+   como nota"), `src/busca.ts`, `src/exportar.ts`, `src/sync/colecoes.ts` e `src/App.tsx` (aba e captura).
+5. Voz: `src/ia/provedor.ts` e `transcreverAoVivo` em `src/nativo/voz.ts`, com `testes/voz.test.ts` (o
+   reconhecedor falso mostra como o navegador entrega o texto).
+
+Para experimentar sem aparelho: `npm run dev`, aba Notas, e o painel do navegador em tamanho de celular.
