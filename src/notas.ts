@@ -14,8 +14,13 @@ const GATILHO =
 export function lerNota(texto: string): string | null {
   const m = GATILHO.exec(texto)
   if (!m) return null
-  const resto = texto.slice(m[0].length).trim()
-  return resto ? resto.charAt(0).toUpperCase() + resto.slice(1) : null
+  return comMaiuscula(texto.slice(m[0].length)) || null
+}
+
+/** Primeira letra maiúscula, o resto como veio (o ditado chega todo em minúsculas). */
+export const comMaiuscula = (texto: string) => {
+  const t = texto.trim()
+  return t.charAt(0).toUpperCase() + t.slice(1)
 }
 
 const semMarca = (linha: string) => linha.replace(/^\s*(?:#{1,3}|[-*])\s+/, '').replace(/\*\*/g, '').trim()

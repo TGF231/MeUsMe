@@ -5,7 +5,8 @@ import { Modal } from '../components/Modal'
 import { GravarRecado, OuvirRecado } from '../components/Recado'
 import { apagarComDesfazer } from '../desfazer'
 import { useNavegacao } from '../navegacao'
-import { NOTAS_PARA_FILTRAR, blocos, filtrarNotas, itensDaNota, ordenarNotas, restoDaNota, tituloDaNota, trechos } from '../notas'
+import { ehAndroid } from '../nativo/plataforma'
+import { NOTAS_PARA_FILTRAR, blocos, comMaiuscula, filtrarNotas, itensDaNota, ordenarNotas, restoDaNota, tituloDaNota, trechos } from '../notas'
 import { useStore } from '../store'
 import { useAvisos } from '../stores/config'
 import { useNotaAberta, useNotas } from '../stores/notas'
@@ -289,7 +290,7 @@ export function Notas() {
         onSubmit={(e) => {
           e.preventDefault()
           if (!texto.trim()) return
-          criar(texto)
+          criar(comMaiuscula(texto))
           setTexto('')
         }}
       >
@@ -301,7 +302,7 @@ export function Notas() {
           {/* Falou, guardou: o ditado vira nota na hora, junto do que já estava escrito. */}
           <BotaoVoz
             onTexto={(falado) => {
-              criar([texto.trim(), falado].filter(Boolean).join(' '), { origem: 'ditado' })
+              criar(comMaiuscula([texto.trim(), falado].filter(Boolean).join(' ')), { origem: 'ditado' })
               setTexto('')
             }}
           />
@@ -314,7 +315,7 @@ export function Notas() {
             rotulo="Gravar nota de voz"
             transcrever
             aoGravar={(id, segundos, falado) => {
-              criar(falado ?? '', { id, origem: 'audio', audio: { segundos } })
+              criar(comMaiuscula(falado ?? ''), { id, origem: 'audio', audio: { segundos } })
               // Sem transcrição neste aparelho: abre a nota para ouvir e escrever o texto.
               if (!falado) abrir(id)
             }}
@@ -326,6 +327,7 @@ export function Notas() {
         <p className="motivo">
           <Simbolo c="·" />
           Nenhuma nota ainda. Escreva acima, ou comece uma captura com “nota” ou “anotação”: ela vem direto para cá.
+          {!ehAndroid() && ' No teclado, Ctrl+Shift+Espaço abre a captura já como nota.'}
         </p>
       ) : (
         <>

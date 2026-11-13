@@ -28,6 +28,7 @@ import { Projetos } from './screens/Projetos'
 import { Rotinas, Tarefas } from './screens/Tarefas'
 import { useStore } from './store'
 import { useNotas } from './stores/notas'
+import { comMaiuscula } from './notas'
 import { AVISO_MS, useAvisos, useConfig } from './stores/config'
 import { useSincronizacao } from './sync/motor'
 import { BotaoVoz } from './components/BotaoVoz'
@@ -201,7 +202,7 @@ function desfazerUltimoAviso(e: KeyboardEvent) {
 
 /** Guarda o texto como nota, sem passar pelo motor, e avisa com Desfazer (captura aberta pelo atalho "Nota por voz"). */
 function guardarNota(texto: string, falado: boolean) {
-  const t = texto.trim()
+  const t = comMaiuscula(texto)
   if (!t) return
   const id = useNotas.getState().criar(t, { origem: falado ? 'ditado' : 'texto' })
   useAvisos.getState().mostrar('Nota guardada', t.length > 80 ? `${t.slice(0, 80)}…` : t, {
@@ -318,11 +319,12 @@ export default function App() {
   useAgendador()
   useSincronizacao()
 
-  // Ctrl+Espaço abre a captura rápida; Ctrl+Z desfaz o que o motor acabou de criar.
+  // Ctrl+Espaço abre a captura rápida (com Shift, já como nota); Ctrl+Z desfaz o que o motor acabou de criar.
   useEffect(() => {
     const atalho = (e: KeyboardEvent) => {
       if (e.ctrlKey && e.code === 'Space') {
         e.preventDefault()
+        setParaNota(e.shiftKey && !useConfig.getState().modulosDesligados.includes('notas'))
         setCapturando(true)
       } else if (e.ctrlKey && e.code === 'KeyK') {
         // Ctrl+K: buscar em tudo (V07).
