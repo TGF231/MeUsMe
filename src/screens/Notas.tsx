@@ -94,7 +94,7 @@ function BarraFormatar({ campo, texto, aoMudar }: Readonly<{ campo: RefObject<HT
     const c = campo.current
     const r = formatar(texto, c?.selectionStart ?? texto.length, c?.selectionEnd ?? texto.length, formato)
     aoMudar(r.texto)
-    requestAnimationFrame(() => {
+    setTimeout(() => {
       c?.focus()
       c?.setSelectionRange(r.inicio, r.fim)
     })
@@ -226,7 +226,7 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
                   e.preventDefault()
                   setTexto(r.texto)
                   const c = e.currentTarget
-                  requestAnimationFrame(() => c.setSelectionRange(r.cursor, r.cursor))
+                  setTimeout(() => c.setSelectionRange(r.cursor, r.cursor))
                 }}
               />
               {/* Ditar acrescenta no fim: é como a nota de voz ganha texto onde o aparelho não transcreve enquanto grava. */}
@@ -284,7 +284,19 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
               Guardar
             </Botao>
           ) : (
-            <button type="button" onClick={() => setEditando(true)}>
+            <button
+              type="button"
+              onClick={() => {
+                setEditando(true)
+                // Quem toca em Editar quer escrever: o cursor já vai para o fim do texto. setTimeout, e não
+                // requestAnimationFrame: roda antes da regra do App que manda o foco ao conteúdo quando um botão some.
+                setTimeout(() => {
+                  const c = campo.current
+                  c?.focus()
+                  c?.setSelectionRange(c.value.length, c.value.length)
+                })
+              }}
+            >
               Editar
             </button>
           )}
