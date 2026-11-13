@@ -7,13 +7,14 @@ import { GravarRecado, OuvirRecado } from '../components/Recado'
 import { apagarComDesfazer } from '../desfazer'
 import { useNavegacao } from '../navegacao'
 import { ehAndroid } from '../nativo/plataforma'
-import { NOTAS_PARA_FILTRAR, alternarItem, andamentoDaNota, blocos, continuarLista, desmarcarTudo, tirarFeitos, comMaiuscula, formatar, filtrarNotas, itensDaNota, ordenarNotas, restoDaNota, tituloDaNota, trechos, type Formato } from '../notas'
+import { NOTAS_PARA_FILTRAR, alternarItem, andamentoDaNota, blocos, continuarLista, desmarcarTudo, emTopicos, modeloDeAta, tirarFeitos, comMaiuscula, formatar, filtrarNotas, itensDaNota, ordenarNotas, restoDaNota, tituloDaNota, trechos, type Formato } from '../notas'
 import { useStore } from '../store'
 import { useAgenda } from '../stores/agenda'
 import { useAvisos, useConfig } from '../stores/config'
 import { useNotaAberta, useNotas } from '../stores/notas'
 import { Botao } from '../tema/megui-react.mjs'
 import type { Nota } from '../types'
+import { dataISO } from '../util'
 
 /** "13/11 às 09:00": dia e hora do lembrete, curtos o bastante para o rodapé do cartão. */
 const quandoCurto = (ms: number) =>
@@ -99,6 +100,15 @@ function BarraFormatar({ campo, texto, aoMudar }: Readonly<{ campo: RefObject<HT
       c?.setSelectionRange(r.inicio, r.fim)
     })
   }
+  // Troca o texto todo e deixa o cursor no fim (tópicos e modelo de ata mexem na nota inteira).
+  const trocarTudo = (novo: string) => {
+    const c = campo.current
+    aoMudar(novo)
+    setTimeout(() => {
+      c?.focus()
+      c?.setSelectionRange(novo.length, novo.length)
+    })
+  }
   return (
     <div className="barra-formatar" role="toolbar" aria-label="Formatar o texto" aria-controls="nota-texto">
       {FORMATOS.map(([f, nome]) => (
@@ -107,6 +117,19 @@ function BarraFormatar({ campo, texto, aoMudar }: Readonly<{ campo: RefObject<HT
           {f === 'negrito' ? <b>{nome}</b> : nome}
         </button>
       ))}
+      {/* Texto corrido (ditado, colado) vira título e tópicos, uma frase por item. */}
+      <button type="button" className="mini-botao" onMouseDown={(e) => e.preventDefault()} onClick={() => trocarTudo(emTopicos(texto))} disabled={!texto.trim()}>
+        Tópicos
+      </button>
+      {/* Ata: os encaminhamentos são caixinhas, que viram passos quando a nota vira projeto. */}
+      <button
+        type="button"
+        className="mini-botao"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => trocarTudo([texto.trimEnd(), modeloDeAta(dataISO())].filter(Boolean).join('\n\n'))}
+      >
+        Ata
+      </button>
     </div>
   )
 }
@@ -431,7 +454,13 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
             <input id="nota-chegada" value={chegada} onChange={(e) => setChegada(e.target.value)} placeholder="Ex.: proposta enviada ao cliente" />
             {itensDaNota(texto).length > 0 && (
               <p className="motivo">
-                {itensDaNota(texto).length === 1 ? 'O item da lista vira o primeiro passo.' : `Os ${itensDaNota(texto).length} itens da lista viram passos, na mesma ordem.`}
+                {andamentoDaNota(texto)
+                  ? itensDaNota(texto).length === 1
+                    ? 'A caixinha que falta vira o primeiro passo.'
+                    : `As ${itensDaNota(texto).length} caixinhas que faltam viram passos, na mesma ordem.`
+                  : itensDaNota(texto).length === 1
+                    ? 'O item da lista vira o primeiro passo.'
+                    : `Os ${itensDaNota(texto).length} itens da lista viram passos, na mesma ordem.`}
               </p>
             )}
             <div className="linha">

@@ -115,9 +115,12 @@ export function trechos(texto: string): { texto: string; forte: boolean }[] {
  * reunião: decisões e encaminhamentos escritos em lista já saem como a fila do projeto.
  */
 export function itensDaNota(texto: string): string[] {
-  // Item de marcar já marcado é coisa feita: não vira passo.
-  return blocos(texto)
-    .flatMap((b) => (b.tipo === 'lista' ? b.itens : b.tipo === 'marcar' ? b.itens.filter((i) => !i.feito).map((i) => i.texto) : []))
+  // Com caixinhas, só elas são tarefa (numa ata, participantes e decisões são lista comum e não viram passo); a
+  // caixinha já marcada é coisa feita. Sem caixinha nenhuma, a lista comum vira os passos.
+  const bs = blocos(texto)
+  const temCaixinha = bs.some((b) => b.tipo === 'marcar')
+  return bs
+    .flatMap((b) => (b.tipo === 'marcar' ? b.itens.filter((i) => !i.feito).map((i) => i.texto) : b.tipo === 'lista' && !temCaixinha ? b.itens : []))
     .map((i) => i.replace(/\*\*/g, '').trim())
     .filter(Boolean)
     .slice(0, 50)
@@ -236,4 +239,38 @@ export function desmarcarTudo(texto: string): string {
     .split('\n')
     .map((l) => (MARCAR.test(l) ? l.replace(/\[[xX]\]/, '[ ]') : l))
     .join('\n')
+}
+
+/**
+ * Texto corrido (ditado, colado) em tópicos: a primeira frase vira título e cada frase seguinte, um item de lista.
+ * Linhas que já têm marca (título, lista, caixinha) ficam como estão. É o passo sem IA rumo ao resumo em tópicos.
+ */
+export function emTopicos(texto: string): string {
+  const saida: string[] = []
+  let temTitulo = /^\s*#{1,3}\s/m.test(texto)
+  for (const linha of texto.split('\n')) {
+    if (!linha.trim()) continue
+    if (/^\s*(?:#{1,3}|[-*])\s/.test(linha)) {
+      saida.push(linha.trimEnd())
+      continue
+    }
+    // Frase termina em ponto, exclamação ou interrogação seguidos de espaço; "R$ 1.200,00" e "Sr." no meio não cortam.
+    const frases = linha
+      .split(/(?<=[^\d\s][.!?])\s+(?=[A-ZÀ-Ú0-9"“])/)
+      .map((f) => f.trim().replace(/[.;]$/, ''))
+      .filter(Boolean)
+    for (const f of frases) {
+      if (!temTitulo) {
+        saida.push(`# ${f}`)
+        temTitulo = true
+      } else saida.push(`- ${f}`)
+    }
+  }
+  return saida.join('\n')
+}
+
+/** Modelo de ata: os encaminhamentos são caixinhas, que viram passos quando a nota vira projeto. */
+export function modeloDeAta(hoje: string): string {
+  const [a, m, d] = hoje.split('-')
+  return ['# Reunião de ' + `${d}/${m}/${a}`, '## Participantes', '- ', '## Decisões', '- ', '## Encaminhamentos', '- [ ] '].join('\n')
 }

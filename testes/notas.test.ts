@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { alternarItem, andamentoDaNota, blocos, continuarLista, desmarcarTudo, tirarFeitos, filtrarNotas, formatar, itensDaNota, lerNota, ordenarNotas, restoDaNota, tituloDaNota, trechos } from '../src/notas.ts'
+import { alternarItem, andamentoDaNota, blocos, continuarLista, desmarcarTudo, emTopicos, modeloDeAta, tirarFeitos, filtrarNotas, formatar, itensDaNota, lerNota, ordenarNotas, restoDaNota, tituloDaNota, trechos } from '../src/notas.ts'
 import type { Nota } from '../src/types.ts'
 
 const viraNota: [string, string][] = [
@@ -101,7 +101,8 @@ test('item de marcar: alterna só a linha pedida', () => {
 
 test('item de marcar: o cartão mostra o estado, e só o que falta vira passo', () => {
   assert.equal(restoDaNota('Mercado\n- [ ] pão\n- [x] leite'), '☐ pão\n☑ leite')
-  assert.deepEqual(itensDaNota('- [ ] pão\n- [x] leite\n- café'), ['pão', 'café'])
+  // Com caixinhas, a lista comum não vira passo.
+  assert.deepEqual(itensDaNota('- [ ] pão\n- [x] leite\n- café'), ['pão'])
 })
 
 test('formatar: lista e marcar na linha do cursor, e tira se já tem', () => {
@@ -156,4 +157,19 @@ test('título sem a marca da caixinha; caixinha vazia não aparece', () => {
 
 test('usar de novo: todas as caixinhas desmarcadas, o resto igual', () => {
   assert.equal(desmarcarTudo('Mala\n- [x] escova\n- [X] carregador\n- [ ] meias\n- lista comum [x]'), 'Mala\n- [ ] escova\n- [ ] carregador\n- [ ] meias\n- lista comum [x]')
+})
+
+test('em tópicos: primeira frase é título, as outras viram itens; o que tem marca fica', () => {
+  assert.equal(
+    emTopicos('Reunião com o fornecedor. O preço subiu para R$ 1.200,00 este mês. Pedir nova proposta!\n- já marcado'),
+    '# Reunião com o fornecedor\n- O preço subiu para R$ 1.200,00 este mês\n- Pedir nova proposta!\n- já marcado',
+  )
+  assert.equal(emTopicos('# Já tem título\nprimeiro ponto. Segundo ponto'), '# Já tem título\n- primeiro ponto\n- Segundo ponto')
+})
+
+test('modelo de ata: encaminhamentos viram caixinhas, e só eles viram passos', () => {
+  const ata = modeloDeAta('2026-11-13')
+  assert.ok(ata.startsWith('# Reunião de 13/11/2026'))
+  const preenchida = ata.replace('## Decisões\n- ', '## Decisões\n- publicar sexta').replace('- [ ] ', '- [ ] revisar contrato\n- [ ] ligar para Ana')
+  assert.deepEqual(itensDaNota(preenchida), ['revisar contrato', 'ligar para Ana'])
 })
