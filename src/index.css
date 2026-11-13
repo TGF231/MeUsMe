@@ -2268,6 +2268,13 @@ textarea#nota-texto {
   color: var(--suave);
 }
 
+/* Botão com ícone desenhado e texto: os dois na mesma linha, com o respiro da escala. */
+:root .com-icone {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--megui-esp-2);
+}
+
 .nota-lida {
   display: flex;
   flex-direction: column;

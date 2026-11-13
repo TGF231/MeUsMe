@@ -3,7 +3,7 @@ import { guardarAudio, lerAudio } from '../audios'
 import { provedorAtual } from '../ia/provedor'
 import { useStore } from '../store'
 import { novoId } from '../util'
-import { Simbolo } from './Icone'
+import { Icone } from './Icone'
 import { Botao } from '../tema/megui-react.mjs'
 
 // Recado é para tirar da cabeça, não para ditar um texto longo.
@@ -81,13 +81,13 @@ export function GravarRecado({ aoGravar, rotulo = 'Gravar um recado', transcreve
   return (
     <div className="linha">
       {gravando ? (
-        <Botao variante="acento" type="button" onClick={gravando.parar}>
-          <Simbolo c="■" />
+        <Botao variante="acento" type="button" className="com-icone" onClick={gravando.parar}>
+          <Icone nome="parar" tamanho={16} />
           Parar e guardar · {relogio(passados)}
         </Botao>
       ) : (
-        <button type="button" onClick={comecar}>
-          <Simbolo c="🎙" />
+        <button type="button" className="com-icone" onClick={comecar}>
+          <Icone nome="microfone" tamanho={16} />
           {rotulo}
         </button>
       )}

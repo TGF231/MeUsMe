@@ -454,7 +454,6 @@ export function Notas() {
 
       {notas.length === 0 ? (
         <p className="motivo">
-          <Simbolo c="·" />
           Nenhuma nota ainda. Escreva acima, ou comece uma captura com “nota” ou “anotação”: ela vem direto para cá.
           {!ehAndroid() && ' No teclado, Ctrl+Shift+Espaço abre a captura já como nota.'}
         </p>
