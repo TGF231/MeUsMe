@@ -7,11 +7,11 @@ em equipe sem reescrever as telas.
 
 | Peça | Onde | O que faz |
 |---|---|---|
-| Nota | `src/types.ts` (`Nota`), `src/stores/notas.ts` | Texto em Markdown simples, origem, autor (vazio), áudio, projeto anexado, fixada, o que virou. Sincroniza como `notas.notas`; entra no backup (`meusme-notas`). |
-| Regras | `src/notas.ts` | "nota"/"anotação" na captura (`lerNota`), título e resto do cartão, Markdown em blocos (sem HTML), itens de lista e de marcar (`- [ ]`), barra de formatação (`formatar`), filtro. |
-| Tela | `src/screens/Notas.tsx` | Cartões de canto dobrado, nota aberta, virar tarefa, virar projeto (os itens de lista viram passos), anexar a projeto. |
-| Captura | `src/motor/executar.ts`, `src/components/JanelaCaptura.tsx` | "nota: …" não passa pelo motor: vira nota com Desfazer. |
-| Voz | `src/nativo/voz.ts` | `ditar` (frase curta, todas as plataformas menos o Windows) e `transcreverAoVivo` (só navegador). |
+| Nota | `src/types.ts` (`Nota`), `src/stores/notas.ts` | Texto em Markdown simples, origem, autor (vazio), áudio, projeto anexado, fixada, arquivada, o que virou (tarefa, projeto ou lembrete). Sincroniza como `notas.notas`; entra no backup (`meusme-notas`). |
+| Regras | `src/notas.ts` | "nota"/"anotação" na captura (`lerNota`), título e resto do cartão, Markdown em blocos (sem HTML), itens de lista e de marcar (`- [ ]`, `alternarItem`, `tirarFeitos`, `andamentoDaNota`), barra de formatação (`formatar`), Enter que continua a lista (`continuarLista`), filtro. |
+| Tela | `src/screens/Notas.tsx` | Cartões de canto dobrado, nota aberta, virar tarefa, projeto (os itens que faltam viram passos) ou lembrete, anexar a projeto, fixar, arquivar, copiar o texto. |
+| Captura | `src/motor/executar.ts`, `src/components/JanelaCaptura.tsx`, `src/screens/Caixa.tsx` | "nota: …" não passa pelo motor: vira nota com Desfazer. Ctrl+Shift+Espaço (computador), "Nova nota" na bandeja do Windows e o atalho "Nota por voz" (Android) abrem a captura já como nota. Item de Para organizar tem "Guardar como nota". |
+| Voz | `src/nativo/voz.ts`, `src/ia/provedor.ts` | `ditar` (frase curta, todas as plataformas menos o Windows) e `transcreverAoVivo` (só navegador), pedida pelo provedor em uso. |
 | Áudio | `src/audios.ts` | IndexedDB do aparelho, chave = id da nota. Não sincroniza. |
 
 Limite conhecido: no Android o reconhecimento do sistema e o gravador disputam o microfone, então a nota de voz
