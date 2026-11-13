@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { alternarItem, blocos, filtrarNotas, formatar, itensDaNota, lerNota, ordenarNotas, restoDaNota, tituloDaNota, trechos } from '../src/notas.ts'
+import { alternarItem, andamentoDaNota, blocos, filtrarNotas, formatar, itensDaNota, lerNota, ordenarNotas, restoDaNota, tituloDaNota, trechos } from '../src/notas.ts'
 import type { Nota } from '../src/types.ts'
 
 const viraNota: [string, string][] = [
@@ -121,4 +121,9 @@ test('formatar: várias linhas selecionadas, sem mexer nas vazias', () => {
 test('formatar: negrito em volta do trecho, ou cursor entre as marcas', () => {
   assert.deepEqual(formatar('um dois', 3, 7, 'negrito'), { texto: 'um **dois**', inicio: 5, fim: 9 })
   assert.deepEqual(formatar('um ', 3, 3, 'negrito'), { texto: 'um ****', inicio: 5, fim: 5 })
+})
+
+test('andamento da lista de marcar', () => {
+  assert.deepEqual(andamentoDaNota('Mercado\n- [ ] pão\n- [x] leite\n- [X] café'), { feitos: 2, total: 3 })
+  assert.equal(andamentoDaNota('sem lista\n- comum'), null)
 })

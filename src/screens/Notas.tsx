@@ -6,7 +6,7 @@ import { GravarRecado, OuvirRecado } from '../components/Recado'
 import { apagarComDesfazer } from '../desfazer'
 import { useNavegacao } from '../navegacao'
 import { ehAndroid } from '../nativo/plataforma'
-import { NOTAS_PARA_FILTRAR, alternarItem, blocos, comMaiuscula, formatar, filtrarNotas, itensDaNota, ordenarNotas, restoDaNota, tituloDaNota, trechos, type Formato } from '../notas'
+import { NOTAS_PARA_FILTRAR, alternarItem, andamentoDaNota, blocos, comMaiuscula, formatar, filtrarNotas, itensDaNota, ordenarNotas, restoDaNota, tituloDaNota, trechos, type Formato } from '../notas'
 import { useStore } from '../store'
 import { useAvisos } from '../stores/config'
 import { useNotaAberta, useNotas } from '../stores/notas'
@@ -313,8 +313,10 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
 /** Cartão quadrado com o canto dobrado: o nome em cima, o miolo no meio e, embaixo, o que a nota tem de especial. */
 function Cartao({ nota, projeto, onAbrir }: Readonly<{ nota: Nota; projeto?: string; onAbrir: () => void }>) {
   const virou = useVirou(nota)
+  const andamento = andamentoDaNota(nota.texto)
   const rodape = [
     nota.fixada && 'fixada',
+    andamento && (andamento.feitos === andamento.total ? 'tudo feito' : `${andamento.feitos} de ${andamento.total} feitos`),
     nota.audio && `áudio de ${relogio(nota.audio.segundos)}`,
     virou && (virou.tipo === 'passo' ? 'virou tarefa' : 'virou projeto'),
     projeto,

@@ -183,3 +183,9 @@ export function formatar(texto: string, inicio: number, fim: number, formato: Fo
   // Uma linha só: o cursor vai para o fim dela. Várias: a seleção cobre o bloco todo.
   return linhas.length === 1 ? { texto: novo, inicio: comeco + bloco.length, fim: comeco + bloco.length } : { texto: novo, inicio: comeco, fim: comeco + bloco.length }
 }
+
+/** Quantos itens de marcar a nota tem e quantos já foram feitos; null quando ela não tem nenhum. */
+export function andamentoDaNota(texto: string): { feitos: number; total: number } | null {
+  const itens = blocos(texto).flatMap((b) => (b.tipo === 'marcar' ? b.itens : []))
+  return itens.length ? { feitos: itens.filter((i) => i.feito).length, total: itens.length } : null
+}
