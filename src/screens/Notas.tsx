@@ -271,6 +271,21 @@ function NotaAberta({ nota, onFechar }: Readonly<{ nota: Nota; onFechar: () => v
               Copiar texto
             </button>
           )}
+          <button
+            type="button"
+            className="discreto"
+            onClick={() => {
+              const arquivar = !nota.arquivada
+              // Arquivada não fica fixada: fixar é para o que está à vista.
+              atualizar(nota.id, arquivar ? { arquivada: true, fixada: false } : { arquivada: false })
+              onFechar()
+              useAvisos.getState().mostrar(arquivar ? 'Nota arquivada' : 'Nota de volta às notas', titulo, {
+                acao: { rotulo: 'Desfazer', fazer: () => atualizar(nota.id, { arquivada: nota.arquivada, fixada: nota.fixada }) },
+              })
+            }}
+          >
+            {nota.arquivada ? 'Desarquivar' : 'Arquivar'}
+          </button>
         </div>
 
         <label className="rotulo" htmlFor="nota-projeto">
@@ -406,11 +421,16 @@ export function Notas() {
   const { id: aberta, abrir } = useNotaAberta()
   const [texto, setTexto] = useState('')
   const [filtro, setFiltro] = useState('')
+  const [pedidoArquivadas, setVerArquivadas] = useState(false)
+  const arquivadas = notas.filter((n) => n.arquivada)
+  // Sem nenhuma arquivada, a vista delas não tem o que mostrar: volta para as notas.
+  const verArquivadas = pedidoArquivadas && arquivadas.length > 0
+  const lista = verArquivadas ? arquivadas : notas.filter((n) => !n.arquivada)
   const nomeDoProjeto = new Map(projetos.filter((p) => !p.concluidoEm).map((p) => [p.id, p.titulo]))
   const notaAberta = notas.find((n) => n.id === aberta)
   // Com poucas notas o filtro some; o que estava escrito nele deixa de valer.
-  const termo = notas.length >= NOTAS_PARA_FILTRAR ? filtro : ''
-  const visiveis = filtrarNotas(ordenarNotas(notas), termo, (n) => (n.projetoId ? nomeDoProjeto.get(n.projetoId) : undefined))
+  const termo = lista.length >= NOTAS_PARA_FILTRAR ? filtro : ''
+  const visiveis = filtrarNotas(ordenarNotas(lista), termo, (n) => (n.projetoId ? nomeDoProjeto.get(n.projetoId) : undefined))
 
   return (
     <section className="tela">
@@ -452,14 +472,15 @@ export function Notas() {
         </div>
       </form>
 
-      {notas.length === 0 ? (
+      {verArquivadas && <h2>Notas arquivadas</h2>}
+      {lista.length === 0 ? (
         <p className="motivo">
-          Nenhuma nota ainda. Escreva acima, ou comece uma captura com “nota” ou “anotação”: ela vem direto para cá.
+          {arquivadas.length > 0 ? 'Nenhuma nota à vista: as outras estão arquivadas.' : 'Nenhuma nota ainda.'} Escreva acima, ou comece uma captura com “nota” ou “anotação”: ela vem direto para cá.
           {!ehAndroid() && ' No teclado, Ctrl+Shift+Espaço abre a captura já como nota.'}
         </p>
       ) : (
         <>
-          {notas.length >= NOTAS_PARA_FILTRAR && (
+          {lista.length >= NOTAS_PARA_FILTRAR && (
             <div className="filtro-notas">
               <label className="so-leitor" htmlFor="filtro-notas">
                 Filtrar notas
@@ -475,13 +496,19 @@ export function Notas() {
               </button>
             </p>
           ) : (
-            <ul className="notas" aria-label={filtro.trim() ? `Notas com “${filtro.trim()}”` : 'Notas'}>
+            <ul className="notas" aria-label={(verArquivadas ? 'Notas arquivadas' : 'Notas') + (termo.trim() ? ` com “${termo.trim()}”` : '')}>
               {visiveis.map((n) => (
                 <Cartao key={n.id} nota={n} projeto={n.projetoId ? nomeDoProjeto.get(n.projetoId) : undefined} onAbrir={() => abrir(n.id)} />
               ))}
             </ul>
           )}
         </>
+      )}
+
+      {arquivadas.length > 0 && (
+        <button type="button" className="discreto" onClick={() => setVerArquivadas(!verArquivadas)}>
+          {verArquivadas ? 'Voltar às notas' : `Ver arquivadas (${arquivadas.length})`}
+        </button>
       )}
 
       {notaAberta && <NotaAberta key={notaAberta.id} nota={notaAberta} onFechar={() => abrir(null)} />}

@@ -57,6 +57,7 @@ export function notasParaMarkdown(d: { notas: Nota[]; projetos: Projeto[] }, hoj
     const sobre = [
       `criada em ${dataBR(dataISO(n.criadoEm))}`,
       n.fixada && 'fixada',
+      n.arquivada && 'arquivada',
       projeto && `projeto: ${projeto}`,
       n.audio && `com áudio de ${Math.round(n.audio.segundos)} s, só no aparelho que gravou`,
     ].filter(Boolean)

@@ -31,6 +31,8 @@ export interface Nota {
   autor?: string
   projetoId?: string | null
   fixada?: boolean
+  /** Fora da grade, sem ser apagada: aparece em "Ver arquivadas" e na busca. */
+  arquivada?: boolean
   /** A tarefa ou o projeto que nasceu desta nota. */
   virou?: { tipo: 'passo' | 'projeto'; id: string }
 }
