@@ -81,6 +81,15 @@ cor; as medidas novas estão marcadas.
 11. **Cartão de nota.** Quadrado, com o canto de cima recortado e um triângulo `megui-border-2` como dobra (sem
     sombra e sem gradiente). O lado mínimo segue a densidade: 3, 4 ou 5 vezes `megui-esp-12`.
 
+12. **Tokens que hoje só o SPED Tables tem.** O SPED Tables declara em `tema._EXTENSAO` o que o MegUI ainda não
+    gera: `field_border` (limite de campo com 3:1, usado no hover do campo, no campo de várias linhas e na caixa de
+    marcar), `bad_soft` (fundo do campo com erro), `accent_text` e `on_bad`. O MeUsMe não pode escrever esses
+    valores à mão, então usa `megui-border-2` no hover do campo, que fica abaixo de 3:1. Proposta: levar os quatro
+    para `megui.tokens.json`, para os dois apps usarem o mesmo valor.
+13. **Lista de marcar e barra de formatação.** A nota do MeUsMe tem itens de marcar (caixa `megui-accent` quando
+    marcada, texto riscado em `megui-ink-2`) e uma barra de botões pequenos acima do campo de várias linhas. Se
+    outro app da família precisar, vale virar componente.
+
 ## 5. O que ainda diverge
 
 - **Aba ativa.** O MegUI (e o SPED Tables, §5 das diretrizes) usa pílula cinza em `megui-border`. O MeUsMe usa
@@ -90,3 +99,21 @@ cor; as medidas novas estão marcadas.
   `megui-surface`, contorno de 1px, sem sombra). Na janela de computador o cartão já vira `Grupo`.
 - **Título no conteúdo.** No celular o topo mostra a marca e não há barra de título; a lei 1 só vale na janela.
 - **Texto com "você".** O MegUI não usa pessoa; o MeUsMe fala com quem usa. É decisão do produto, não do sistema.
+
+## 6. Comparação com o SPED Tables (diretrizes da 1.1.0-dev.27)
+
+| Ponto | SPED Tables | MeUsMe | Situação |
+|---|---|---|---|
+| Campo de uma linha | preenchimento `surface_2`, sem contorno; hover `field_border`; foco 2px `accent_linha` | igual, mas hover em `border_2` | falta o token `field_border` (proposta 12) |
+| Campo de várias linhas | fundo `sunken`, contorno `field_border` | fundo `sunken`, contorno `border_2` | idem |
+| Botão secundário | só contorno `border_2`; hover `surface_2` | igual | alinhado |
+| Aba ativa | pílula cinza (`border`) | fundo `accent_soft` + linha `accent_linha`, maior | divergência pedida (ver seção 5) |
+| Seleção | `accent_soft` + linha de acento | igual (interruptor ligado, aba aberta) | alinhado |
+| Raio, pesos, sombra | 4px, 400/700, sem sombra | igual | alinhado |
+| Cartão | só no assistente, "a pedido" | cartões no toque, `Grupo` na janela | divergência registrada nos dois |
+| Ícones | ainda há emoji em rótulos | ainda há emoji em botões de voz (🎙) | os dois devem trocar por ícone desenhado |
+| Estado com cor | sempre com sinal e texto | sempre com texto | alinhado |
+
+O que o MeUsMe pode copiar do SPED Tables sem token novo: o painel de etapas com estado por extenso (concluída,
+parcial, pulada) é o mesmo princípio da linha de chegada dos projetos; e "um único botão primário à vista" já é a
+lei 3, com a exceção do formulário aberto (proposta 9).
