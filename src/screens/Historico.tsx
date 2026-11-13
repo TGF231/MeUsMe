@@ -9,7 +9,7 @@ import { HUMORES } from '../rotulos'
 import { minutosDoPasso, useStore } from '../store'
 import { useAgenda } from '../stores/agenda'
 import { dataISO, duracao, hora, hoje, nomeDoDia } from '../util'
-import { Simbolo } from '../components/Icone'
+import { IconeNoTexto, Simbolo } from '../components/Icone'
 import { contagemDasRotinas } from '../rotinas'
 
 const DIA = 86_400_000
@@ -185,7 +185,7 @@ export function Historico() {
                 {compromissos.map((e) => (
                   <div key={e.id} className="registro compromisso">
                     <span className="flex">
-                      <Simbolo c="📅" diz="Compromisso" />
+                      <IconeNoTexto nome="agenda" diz="Compromisso" />
                       {e.titulo}
                       <span className="motivo"> · {hora(e.inicio)}</span>
                     </span>

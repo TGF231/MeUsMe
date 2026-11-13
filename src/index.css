@@ -2268,6 +2268,12 @@ textarea#nota-texto {
   color: var(--suave);
 }
 
+/* Ícone no meio do texto: na linha de base do texto, com um respiro antes da palavra. */
+.icone-no-texto > svg {
+  vertical-align: -3px;
+  margin-right: var(--megui-esp-1);
+}
+
 /* Botão com ícone desenhado e texto: os dois na mesma linha, com o respiro da escala. */
 :root .com-icone {
   display: inline-flex;

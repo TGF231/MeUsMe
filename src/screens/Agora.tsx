@@ -22,7 +22,7 @@ import { diaDeVencimento, fixaPagaNoMes, useFinancas } from '../stores/financas'
 import type { Energia, Evento, Passo, Projeto } from '../types'
 import { duracao, hora, inicioDoDia, nomeDoDia, reais } from '../util'
 import { RestoDoDia, SituacaoAgora } from './Agenda'
-import { Simbolo } from '../components/Icone'
+import { IconeNoTexto, Simbolo } from '../components/Icone'
 import { Botao } from '../tema/megui-react.mjs'
 
 const relogio = (ms: number) => {
@@ -57,7 +57,7 @@ function PendenciasDeHoje({ agora }: { agora: number }) {
       {contas.map((f) => (
         <div key={f.id} className="linha entre">
           <span>
-            <Simbolo c="💸" diz="Conta" />
+            <IconeNoTexto nome="financas" diz="Conta" />
             {f.nome} · {reais(f.valor)}{' '}
             <span className="motivo">{diaDeVencimento(f) === diaHoje ? 'vence hoje' : `venceu dia ${diaDeVencimento(f)}`}</span>
           </span>

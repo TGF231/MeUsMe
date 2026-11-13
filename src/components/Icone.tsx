@@ -77,7 +77,22 @@ export function Icone({ nome, tamanho = 22 }: { nome: NomeIcone; tamanho?: numbe
 }
 
 /**
- * Símbolo no meio do texto (✓, ★, 📅…). O leitor de tela não lê o desenho ("marca de seleção", "estrela preta"):
+ * Ícone desenhado no meio do texto, no lugar de emoji (o MegUI não usa emoji): sai na cor do texto, com o tamanho da
+ * linha. O leitor de tela ouve `diz`, quando o ícone carrega sentido.
+ */
+export function IconeNoTexto({ nome, diz }: Readonly<{ nome: NomeIcone; diz?: string }>) {
+  return (
+    <>
+      <span className="icone-no-texto" aria-hidden="true">
+        <Icone nome={nome} tamanho={16} />
+      </span>
+      {diz && <span className="so-leitor">{diz}: </span>}
+    </>
+  )
+}
+
+/**
+ * Símbolo no meio do texto (✓, ★…). O leitor de tela não lê o desenho ("marca de seleção", "estrela preta"):
  * lê `diz`, quando o símbolo carrega sentido, ou nada, quando é só enfeite.
  */
 export function Simbolo({ c, diz }: Readonly<{ c: string; diz?: string }>) {
