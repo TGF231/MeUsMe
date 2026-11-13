@@ -31,6 +31,12 @@ const casos: [string, string, string, Esperado][] = [
   ['Pix devolvido é entrada', 'Nubank', 'Seu Pix de R$ 50,00 para João foi devolvido.', { valor: 5000 }],
   ['cashback que caiu na conta', 'Mercado Pago', 'Seu cashback de R$ 5,00 caiu na conta.', { valor: 500, descricao: 'Cashback' }],
   ['salário que caiu, com venda junto', 'Inter', 'Seu salário de R$ 3.200,00 caiu! Aproveite para investir.', { valor: 320000, descricao: 'Salário' }],
+  ['recarga de celular', 'Nubank', 'Recarga de celular de R$ 20,00 realizada para (11) 99999-0000.', { valor: -2000, descricao: 'Recarga de celular' }],
+  ['boleto pago: o nome é o beneficiário', 'Inter', 'Boleto de R$ 150,00 pago com sucesso. Beneficiário: ENEL SP.', { valor: -15000, descricao: 'ENEL SP' }],
+  ['assinatura cobrada no cartão', 'Inter', 'Assinatura NETFLIX de R$ 39,90 cobrada no cartão final 1234.', { valor: -3990, descricao: 'NETFLIX', cartao: true }],
+  ['parcelada: o lugar é o último "em"', 'Nubank', 'Compra de R$ 1.299,00 parcelada em 10x de R$ 129,90 aprovada em LOJA Z.', { valor: -129900, descricao: 'LOJA Z' }],
+  ['descrição começa com maiúscula', 'Santander', 'Débito de R$ 12,00 referente a tarifa mensal.', { valor: -1200, descricao: 'Tarifa mensal' }],
+  ['depósito recebido', 'Mercado Pago', 'Recebemos o seu depósito de R$ 300,00.', { valor: 30000, descricao: 'Depósito' }],
   ['estorno é entrada', 'Estorno', 'Estorno de R$ 35,90 da compra em IFOOD.', { valor: 3590 }],
 
   // Cofrinhos, caixinhas e porquinhos: dinheiro que muda de lugar

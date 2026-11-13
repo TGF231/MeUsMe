@@ -54,7 +54,7 @@ const NOME_DO_COFRE = /\b(cofrinho|caixinha|porquinho|reserva)\s+(?:d[eo]\s+)?(.
 
 // Movimentação confirmada, no passado: vence qualquer frase de venda que venha junto na mesma notificação.
 const SAIU =
-  /compra\b.{0,80}\b(aprovad|realizad|efetuad|confirmad)|transa[cç][aã]o\b.{0,40}\b(aprovad|realizad|efetuad)|(aprovad|realizad|efetuad)a?\b.{0,40}\bcompra|voc[eê] (pagou|comprou|enviou|transferiu|sacou|fez (um|uma) (pix|transfer|pagamento|compra))|pagamento\b.{0,80}\b(aprovad|realizad|efetuad|confirmad|enviad)|pix (enviado|realizado|feito)|transfer[eê]ncia\b.{0,40}\b(enviad|realizad|feita|efetuad)|d[eé]bito\b.{0,40}\b(realizad|efetuad|aprovad)|debitad|saque\b.{0,30}\b(realizad|efetuad)/i
+  /compra\b.{0,80}\b(aprovad|realizad|efetuad|confirmad)|recarga\b.{0,60}\b(realizad|efetuad|feita|conclu[ií]d)|\bcobrad[ao]\b.{0,30}\b(no|na)\s+(cart|conta)|transa[cç][aã]o\b.{0,40}\b(aprovad|realizad|efetuad)|(aprovad|realizad|efetuad)a?\b.{0,40}\bcompra|voc[eê] (pagou|comprou|enviou|transferiu|sacou|fez (um|uma) (pix|transfer|pagamento|compra))|pagamento\b.{0,80}\b(aprovad|realizad|efetuad|confirmad|enviad)|pix (enviado|realizado|feito)|transfer[eê]ncia\b.{0,40}\b(enviad|realizad|feita|efetuad)|d[eé]bito\b.{0,40}\b(realizad|efetuad|aprovad)|debitad|saque\b.{0,30}\b(realizad|efetuad)/i
 const ENTROU =
   /voc[eê] recebeu|recebeu (um|uma) (pix|transfer|pagamento|dep)|(pix|transfer[eê]ncia|pagamento|dep[oó]sito|ted|doc)\b.{0,30}\brecebid|(entrou|caiu) na (sua )?conta|(sal[aá]rio|pagamento|pix|dinheiro|cashback|transfer[eê]ncia|rendimento)\b.{0,40}\b(caiu|entrou|chegou)\b|creditad|estorn|reembols|devolu[cç][aã]o|devolvid/i
 // "Você recebeu" seguido de algo que não é dinheiro na conta: é oferta.
@@ -94,6 +94,9 @@ const NOME_EM_MAIUSCULAS = /^\s*([A-ZÀ-Ý][A-ZÀ-Ý0-9*&'.-]*(?:\s+(?!\d+(?:[/:
 // Sem nome nenhum: o tipo da movimentação diz mais que o nome do banco.
 const TIPOS: [RegExp, string][] = [
   [/d[eé]bito autom[aá]tico/i, 'Débito automático'],
+  [/recarga/i, 'Recarga de celular'],
+  [/dep[oó]sito/i, 'Depósito'],
+  [/tarifa/i, 'Tarifa'],
   [/cashback/i, 'Cashback'],
   [/sal[aá]rio/i, 'Salário'],
   [/devolvid|devolu[cç][aã]o/i, 'Devolução'],
@@ -165,10 +168,17 @@ export function lerNotificacao(titulo: string, texto: string): NotificacaoLida |
   const depoisDoValor = tudo.slice(posicao + m[0].length, fim)
   let descricao = ''
   // Um nome serve se tem duas letras e não carrega o próprio valor ("boleto de R$ 230").
-  const serve = (s: string) => s.length >= 2 && !/R\$/.test(s) && !/^\d/.test(s)
-  for (const re of ALVOS) {
-    const a = depoisDoValor.match(re) ?? frase.match(re)
-    if (a && serve(limpar(a[1]))) {
+  // Um nome serve se tem duas letras, não carrega o próprio valor ("boleto de R$ 230"), não começa com número e não
+  // é um telefone ("(11) 99999-0000", na recarga).
+  const serve = (s: string) => s.length >= 2 && !/R\$/.test(s) && !/^\d/.test(s) && !/^[\d()\s+-]+$/.test(s) && !/^\d+x\b/i.test(s)
+  // "Beneficiário: ENEL SP" (boleto) e "Assinatura NETFLIX de R$" dizem o nome melhor que a frase do valor.
+  const beneficiario = tudo.match(/benefici[aá]rio:?\s+(.+?)(?=[.;,!]|$)/i) ?? tudo.match(/\b(?:assinatura|mensalidade)\s+(?:d[aoe]\s+)?(.+?)\s+(?:de|no valor de)\s+R\$/i)
+  if (beneficiario && serve(limpar(beneficiario[1]))) descricao = limpar(beneficiario[1])
+  // Cada padrão é tentado em todas as ocorrências: em "parcelada em 10x … aprovada em LOJA Z", o primeiro "em" não é o lugar.
+  for (const re of descricao ? [] : ALVOS) {
+    const todas = (s: string) => [...s.matchAll(new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g'))]
+    const a = [...todas(depoisDoValor), ...todas(frase)].find((x) => serve(limpar(x[1])))
+    if (a) {
       descricao = limpar(a[1])
       break
     }
@@ -179,6 +189,8 @@ export function lerNotificacao(titulo: string, texto: string): NotificacaoLida |
     if (nome && serve(limpar(nome[1])) && !/^(EM|NO|NA|DE|DA|DO|PARA|VALOR)$/.test(limpar(nome[1]))) descricao = limpar(nome[1])
   }
   if (!descricao) descricao = TIPOS.find(([re]) => re.test(tudo))?.[1] ?? ''
+  // "tarifa mensal" → "Tarifa mensal"; nome de usuário ("@joao") e o que já vem em maiúscula ficam como estão.
+  if (/^[a-zà-ú]/.test(descricao)) descricao = descricao.charAt(0).toUpperCase() + descricao.slice(1)
 
   return {
     tipo: 'movimento',
