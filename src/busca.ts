@@ -1,4 +1,5 @@
 import type { Aba } from './navegacao.ts'
+import { restoDaNota, tituloDaNota } from './notas.ts'
 import type { Captura, Evento, Ideia, Lembrete, Nota, Passo, Projeto, Transacao } from './types'
 
 /**
@@ -65,10 +66,16 @@ export function buscar(f: Fontes, termo: string, desligados: Aba[] = [], limite 
   for (const c of f.capturas)
     if (casa(c.texto)) r.push({ chave: `captura:${c.id}`, tipo: 'Em espera', texto: c.texto, aba: 'caixa', quando: c.criadoEm })
   for (const n of f.notas ?? [])
-    if (casa(n.texto)) {
-      const [nome, ...resto] = n.texto.split('\n').filter((l) => l.trim())
-      r.push({ chave: `nota:${n.id}`, tipo: 'Nota', texto: nome ?? 'Nota de voz', detalhe: resto[0], aba: 'notas', quando: n.editadoEm ?? n.criadoEm })
-    }
+    // Título e miolo sem as marcas de Markdown, como no cartão.
+    if (casa(n.texto))
+      r.push({
+        chave: `nota:${n.id}`,
+        tipo: n.arquivada ? 'Nota arquivada' : 'Nota',
+        texto: tituloDaNota(n.texto) || 'Nota de voz',
+        detalhe: restoDaNota(n.texto).split('\n')[0] || undefined,
+        aba: 'notas',
+        quando: n.editadoEm ?? n.criadoEm,
+      })
   for (const t of f.transacoes)
     if (casa(t.descricao))
       r.push({ chave: `lancamento:${t.id}`, tipo: 'Lançamento', texto: t.descricao, detalhe: t.data.split('-').reverse().join('/'), aba: 'financas', quando: t.criadoEm })

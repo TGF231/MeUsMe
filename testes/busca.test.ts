@@ -51,3 +51,9 @@ test('nota aparece pelo texto e leva à aba de Notas', () => {
   assert.equal(r.aba, 'notas')
   assert.equal(buscar(comNota, 'wi-fi', ['notas']).length, 0)
 })
+
+test('nota na busca: título e miolo sem Markdown; arquivada diz que é', () => {
+  const comNota: Fontes = { ...vazio, notas: [{ id: 'm', texto: '# Mercado\n- [ ] pão', origem: 'texto', criadoEm: 1, arquivada: true }] }
+  const [r] = buscar(comNota, 'pão')
+  assert.deepEqual([r.texto, r.detalhe, r.tipo], ['Mercado', '☐ pão', 'Nota arquivada'])
+})
