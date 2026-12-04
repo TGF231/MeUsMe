@@ -88,6 +88,7 @@ jobs:
         with:
           name: windows
           path: saida/
+          retention-days: 1
           if-no-files-found: error
 
   android:
@@ -129,6 +130,7 @@ jobs:
         with:
           name: android
           path: saida/
+          retention-days: 1
           if-no-files-found: error
 
   publicar:
