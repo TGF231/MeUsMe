@@ -5,7 +5,7 @@ import { useAgenda } from '../stores/agenda'
 import { useConfig } from '../stores/config'
 import { diaDeVencimento, fixaPagaNoMes, useFinancas } from '../stores/financas'
 import { mesISO, reais } from '../util'
-import { Simbolo } from './Icone'
+import { IconeNoTexto, Simbolo } from './Icone'
 import { Botao, BotaoInterruptor } from '../tema/megui-react.mjs'
 
 const DIA = 86_400_000
@@ -109,7 +109,7 @@ export function RevisaoSemana({ agora, onFechar }: { agora: number; onFechar: ()
         </div>
         {contas.map(({ f, dia }) => (
           <p key={f.id} className="motivo">
-            <Simbolo c="💸" diz="Conta" />
+            <IconeNoTexto nome="financas" diz="Conta" />
             {f.nome} · {reais(f.valor)} · dia {dia}
           </p>
         ))}

@@ -1,9 +1,11 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core'
+import { guardadoNoCofrinho } from '../cofrinhos'
 import { useStore } from '../store'
 import { useAvisos } from '../stores/config'
 import { sugerirCategoria, TRANSFERENCIA, useFinancas } from '../stores/financas'
 import { dataISO, reais } from '../util'
-import { BANCOS, dividirResgate, lerNotificacao } from './bancos'
+import { BANCOS, lancamentosDaReserva, lerNotificacao } from './bancos'
+import { anotarLeitura, resultadoDaLeitura } from './leituras'
 import { ehAndroid } from './plataforma'
 
 interface CapturaNativa {
@@ -40,14 +42,6 @@ function contaPara(banco: string, cartao: boolean) {
   return (doBanco.find((c) => ehCartao(c.nome) === cartao) ?? doBanco[0] ?? contas[0])?.id
 }
 
-/** O que as notificações deste app já registraram como guardado em cofrinho e ainda não voltou, em centavos. */
-function guardadoEm(pacote: string) {
-  const prefixo = `notificacao:${pacote}:reserva:`
-  return -useFinancas
-    .getState()
-    .transacoes.filter((t) => t.chaveImport?.startsWith(prefixo))
-    .reduce((soma, t) => soma + t.valor, 0)
-}
 
 /**
  * Converte a fila nativa em lançamentos provisórios. Propaganda, compra recusada e avisos de limite ou saldo são
@@ -64,6 +58,8 @@ export async function processarCapturas() {
   for (const c of capturas) {
     const banco = nomeDoApp(c.pacote)
     const lido = lerNotificacao(c.titulo, c.texto)
+    // Histórico local do que foi lido e de como foi entendido, para conferir em Finanças > Bancos.
+    anotarLeitura({ quando: c.quando, banco, titulo: c.titulo, texto: c.texto, resultado: resultadoDaLeitura(lido) })
     if (lido?.tipo === 'ignorar') continue
     const contaId = lido && contaPara(banco, lido.tipo === 'movimento' && lido.cartao)
     if (!lido || !contaId) {
@@ -75,23 +71,18 @@ export async function processarCapturas() {
       // Cofrinho: o dinheiro muda de lugar, sem contar como gasto nem receita. No resgate, o que passa do guardado é
       // rendimento. Com Open Finance na conta o lançamento oficial vem inteiro, então não se divide (senão não casa).
       const conta = useFinancas.getState().contas.find((x) => x.id === contaId)
-      const { principal, rendimento } =
-        lido.valor > 0 && !conta?.pluggyId ? dividirResgate(guardadoEm(c.pacote), lido.valor) : { principal: lido.valor, rendimento: 0 }
-      const base = { contaId, data: dataISO(c.quando), provisoria: true }
-      registrados += fin.importar([
-        { ...base, valor: principal, descricao: lido.descricao, categoriaId: TRANSFERENCIA, chaveImport: `notificacao:${c.pacote}:reserva:${c.quando}:${lido.valor}` },
-        ...(rendimento
-          ? [
-              {
-                ...base,
-                valor: rendimento,
-                descricao: `Rendimento · ${lido.descricao}`.slice(0, 60),
-                categoriaId: fin.categorias.find((x) => x.id === 'cat-outras-receitas')?.id ?? null,
-                chaveImport: `notificacao:${c.pacote}:rendimento:${c.quando}:${rendimento}`,
-              },
-            ]
-          : []),
-      ])
+      const lancamentos = lancamentosDaReserva(lido, c.pacote, c.quando, guardadoNoCofrinho(useFinancas.getState().transacoes, c.pacote, lido.descricao), Boolean(conta?.pluggyId))
+      const rendimento = lancamentos.find((l) => l.rendimento)?.valor ?? 0
+      const categoriaRendimento = fin.categorias.find((x) => x.id === 'cat-outras-receitas')?.id ?? null
+      registrados += fin.importar(
+        lancamentos.map(({ rendimento: ehRendimento, ...l }) => ({
+          ...l,
+          contaId,
+          data: dataISO(c.quando),
+          provisoria: true,
+          categoriaId: ehRendimento ? categoriaRendimento : TRANSFERENCIA,
+        })),
+      )
       if (capturas.length === 1)
         useAvisos
           .getState()

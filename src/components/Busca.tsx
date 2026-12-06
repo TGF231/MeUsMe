@@ -6,6 +6,7 @@ import { useStore } from '../store'
 import { useAgenda } from '../stores/agenda'
 import { useConfig } from '../stores/config'
 import { useFinancas } from '../stores/financas'
+import { useNotaAberta, useNotas } from '../stores/notas'
 
 /**
  * Busca em tudo (Ctrl+K, a lupa do topo ou o campo da barra de título): escolher um resultado leva à seção dele.
@@ -19,12 +20,14 @@ export function Busca({ onFechar, inicial = '' }: { onFechar: () => void; inicia
   const { eventos, lembretes } = useAgenda()
   const desligados = useConfig((c) => c.modulosDesligados)
   const ir = useNavegacao((n) => n.ir)
-  const resultados = buscar({ ...s, transacoes, eventos, lembretes }, termo, desligados)
+  const notas = useNotas((n) => n.notas)
+  const resultados = buscar({ ...s, transacoes, eventos, lembretes, notas }, termo, desligados)
 
   const abrir = (i: number) => {
     const r = resultados[i]
     if (!r) return
     ir(r.aba, r.projetoId)
+    if (r.chave.startsWith('nota:')) useNotaAberta.getState().abrir(r.chave.slice(5))
     onFechar()
   }
 

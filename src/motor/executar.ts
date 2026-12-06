@@ -3,6 +3,8 @@ import { useAgenda } from '../stores/agenda'
 import { useAvisos, useConfig } from '../stores/config'
 import { sugerirCategoria, useFinancas } from '../stores/financas'
 import { useMotor } from '../stores/motor'
+import { useNotas } from '../stores/notas'
+import { lerNota } from '../notas'
 import { dataISO, hora, reais } from '../util'
 import { carregarRede } from './carregar'
 import { decidir, type Decisao, type MotorRede, type Origem } from './interpretar'
@@ -107,9 +109,23 @@ export function descrever(d: Decisao): string {
  * liberada decide, cria o item e avisa com Desfazer, que apaga o item e devolve o texto para a
  * Caixa. Senão, guarda na Caixa com a sugestão.
  */
-export async function organizar(texto: string) {
+export async function organizar(texto: string, falado = false) {
   const t = texto.trim()
   if (!t) return
+  // "nota: …" ou "anotação …" não passa pelo motor: é nota, e vai direto para a tela de Notas.
+  const nota = lerNota(t)
+  if (nota && !useConfig.getState().modulosDesligados.includes('notas')) {
+    const id = useNotas.getState().criar(nota, { origem: falado ? 'ditado' : 'texto' })
+    return useAvisos.getState().mostrar('Nota guardada', nota.length > 80 ? `${nota.slice(0, 80)}…` : nota, {
+      acao: {
+        rotulo: 'Desfazer',
+        fazer: () => {
+          useNotas.getState().remover(id)
+          useStore.getState().capturar(t)
+        },
+      },
+    })
+  }
   const d = decidirAgora(t, await carregarRede())
   if ('caixa' in d) return useStore.getState().capturar(t, d.sugestao)
 

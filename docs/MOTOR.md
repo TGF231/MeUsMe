@@ -16,6 +16,8 @@ Estado: **fases 0 a 3 feitas.** A rede sugere na Caixa e aprende com o que você
 
 O motor é construído em volta de **quatro regras que cabem num tutorial de quatro telas**. O que o tutorial ensina funciona sempre, do mesmo jeito: é regra, não palpite. A rede (parte 2) só entra onde nenhuma regra se aplica, e nunca contradiz uma regra.
 
+Antes do motor há um desvio: texto que começa com "nota" ou "anotação" (`lerNota`, em `src/notas.ts`) não é interpretado e vira nota direto. O tutorial ganhou uma tela para ele, testada à parte em `testes/motor-regras.test.ts`.
+
 | # | Regra | Exemplos | Vira |
 |---|---|---|---|
 | 1 | **"Lembrar" vira lembrete** | `lembrar de pagar a luz sexta` | lembrete na sexta |

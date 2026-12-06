@@ -32,3 +32,9 @@ test('atalhos do ícone do PWA instalado: Capturar abre a captura, Capturar por 
   // Endereço normal do app não é entrada.
   assert.equal(lerEntrada('https://megstation.com/MeUsMe/'), null)
 })
+
+test('atalho "Nota por voz" abre a captura ouvindo, para nota', () => {
+  assert.deepEqual(lerEntrada('meusme://captura?voz=1&nota=1'), { voz: true, nota: true })
+  // Sem abrir a captura, "nota" sozinho não faz nada.
+  assert.equal(lerEntrada('meusme://captura?nota=1'), null)
+})

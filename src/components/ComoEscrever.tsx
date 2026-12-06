@@ -5,6 +5,7 @@ import { carregarRede } from '../motor/carregar'
 import { decidirAgora, descrever } from '../motor/executar'
 import type { MotorRede } from '../motor/interpretar'
 import { ERROU, TUTORIAL } from '../motor/tutorial'
+import { lerNota } from '../notas'
 import { useConfig } from '../stores/config'
 import { Botao, Dialogo } from '../tema/megui-react.mjs'
 
@@ -26,7 +27,7 @@ function Experimente() {
         {texto.trim() ? (
           <>
             <Simbolo c="→" />
-            {descrever(decidirAgora(texto, rede))}
+            {lerNota(texto) && !useConfig.getState().modulosDesligados.includes('notas') ? `Vira nota: ${lerNota(texto)}` : descrever(decidirAgora(texto, rede))}
           </>
         ) : (
           'Nada é criado aqui.'
@@ -36,7 +37,7 @@ function Experimente() {
   )
 }
 
-/** Tutorial "Como escrever rápido": as quatro regras do motor, uma por tela (src/motor/tutorial.ts). */
+/** Tutorial "Como escrever rápido": as regras do motor, uma por tela (src/motor/tutorial.ts). */
 export function ComoEscrever({ onFechar }: Readonly<{ onFechar: () => void }>) {
   const [i, setI] = useState(0)
   const ajustar = useConfig((c) => c.ajustar)

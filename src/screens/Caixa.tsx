@@ -14,13 +14,15 @@ import { diasDesde, paradas } from '../calculos'
 import { apagarComDesfazer } from '../desfazer'
 import { dividirEmItens } from '../dividir'
 import { useStore } from '../store'
-import { useConfig } from '../stores/config'
+import { useConfig, useAvisos } from '../stores/config'
 import { useFinancas } from '../stores/financas'
 import { useMotor } from '../stores/motor'
 import type { Classe } from '../motor/regras'
 import type { Captura } from '../types'
 import { dataISO, reais } from '../util'
 import { Botao } from '../tema/megui-react.mjs'
+import { useNotas } from '../stores/notas'
+import { comMaiuscula } from '../notas'
 
 type Modo =
   | { tipo: 'passo'; projetoId: string | null }
@@ -170,6 +172,26 @@ function AcoesDaCaptura({ ctx }: Readonly<{ ctx: Contexto }>) {
     captura.audio
       ? confirm('Apagar este recado de voz? O áudio não tem como voltar.') && s.descartarCaptura(captura.id)
       : apagarComDesfazer(useStore, 'capturas', captura.id, captura.texto, () => s.descartarCaptura(captura.id))
+  const comNotas = !useConfig((c) => c.modulosDesligados).includes('notas')
+  // Vira nota com o mesmo id: o recado de voz leva o áudio junto (src/audios.ts guarda pelo id), sem apagar nada.
+  const nota = () => {
+    useNotas.getState().criar(captura.audio ? '' : comMaiuscula(captura.texto), {
+      id: captura.id,
+      origem: captura.audio ? 'audio' : 'texto',
+      ...(captura.audio && { audio: captura.audio }),
+    })
+    useStore.setState((x) => ({ capturas: x.capturas.filter((c) => c.id !== captura.id) }))
+    useAvisos.getState().mostrar('Virou nota', captura.audio ? 'Recado de voz, com o áudio' : comMaiuscula(captura.texto).slice(0, 80), {
+      acao: {
+        rotulo: 'Desfazer',
+        // Desfaz sem apagar o áudio: ele volta a ser da captura, que tem o mesmo id.
+        fazer: () => {
+          useNotas.setState((x) => ({ notas: x.notas.filter((n) => n.id !== captura.id) }))
+          useStore.setState((x) => (x.capturas.some((c) => c.id === captura.id) ? {} : { capturas: [captura, ...x.capturas] }))
+        },
+      },
+    })
+  }
 
   if (escolhendoProjeto)
     return (
@@ -242,6 +264,7 @@ function AcoesDaCaptura({ ctx }: Readonly<{ ctx: Contexto }>) {
       <p className="rotulo">Sem ação</p>
       <div className="opcoes">
         {!captura.audio && <Opcao nome="Ideia" diz="Guardar, sem obrigação de fazer" sugerida={sugestao === 'ideia'} onClick={ideia} />}
+        {comNotas && <Opcao nome="Nota" diz="Texto para guardar e consultar depois" onClick={nota} />}
         <Opcao nome="Apagar" diz="Não serve mais" onClick={apagar} />
       </div>
     </div>

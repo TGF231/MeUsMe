@@ -43,3 +43,17 @@ test('lembrete aparece pelo que está na nota', () => {
   const comNota: Fontes = { ...vazio, lembretes: [{ id: 'l', texto: 'Ligar para o dentista', quando: 1, repetir: 'nunca', nota: 'Tel. 3333-0000' }] }
   assert.deepEqual(buscar(comNota, '3333').map((x) => x.chave), ['lembrete:l'])
 })
+
+test('nota aparece pelo texto e leva à aba de Notas', () => {
+  const comNota: Fontes = { ...vazio, notas: [{ id: 'n', texto: '# Senha do wi-fi\nsala 3: abc123', origem: 'texto', criadoEm: 1 }] }
+  const [r] = buscar(comNota, 'sala 3')
+  assert.equal(r.chave, 'nota:n')
+  assert.equal(r.aba, 'notas')
+  assert.equal(buscar(comNota, 'wi-fi', ['notas']).length, 0)
+})
+
+test('nota na busca: título e miolo sem Markdown; arquivada diz que é', () => {
+  const comNota: Fontes = { ...vazio, notas: [{ id: 'm', texto: '# Mercado\n- [ ] pão', origem: 'texto', criadoEm: 1, arquivada: true }] }
+  const [r] = buscar(comNota, 'pão')
+  assert.deepEqual([r.texto, r.detalhe, r.tipo], ['Mercado', '☐ pão', 'Nota arquivada'])
+})

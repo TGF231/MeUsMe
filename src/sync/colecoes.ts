@@ -2,6 +2,7 @@ import { useStore } from '../store'
 import { useAgenda } from '../stores/agenda'
 import { useConfig } from '../stores/config'
 import { useFinancas } from '../stores/financas'
+import { useNotas } from '../stores/notas'
 import { canonico, type Locais } from './planejar'
 
 type Registro = Record<string, unknown>
@@ -41,6 +42,9 @@ const COLECOES: Colecao[] = [
   { nome: 'nucleo.modelos', loja: useStore, campo: 'modelos', tipo: 'lista' },
   { nome: 'nucleo.checkins', loja: useStore, campo: 'checkins', tipo: 'lista', chave: (c) => c.dia as string },
   { nome: 'nucleo.focoId', loja: useStore, campo: 'focoId', tipo: 'valor' },
+
+  // O texto da nota sincroniza; o áudio dela só existe no aparelho que gravou.
+  { nome: 'notas.notas', loja: useNotas, campo: 'notas', tipo: 'lista', ordenar: maisNovoPrimeiro },
 
   { nome: 'financas.contas', loja: useFinancas, campo: 'contas', tipo: 'lista' },
   { nome: 'financas.categorias', loja: useFinancas, campo: 'categorias', tipo: 'lista' },

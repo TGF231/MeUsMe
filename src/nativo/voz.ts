@@ -1,5 +1,5 @@
 import { SpeechRecognition } from '@capacitor-community/speech-recognition'
-import { ehDesktop, ehNativo } from './plataforma'
+import { ehDesktop, ehNativo } from './plataforma.ts'
 
 /**
  * Ditado. No Android usa o reconhecimento de voz do sistema (diálogo do Google; em alguns aparelhos
@@ -11,12 +11,14 @@ export type ComoDitar = 'nativo' | 'navegador' | 'windows' | null
 // A Web Speech API não está nos tipos do TypeScript; só o que é usado aqui.
 interface Reconhecedor {
   lang: string
+  continuous: boolean
   interimResults: boolean
   maxAlternatives: number
   onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
   onerror: ((e: { error: string }) => void) | null
   onend: (() => void) | null
   start(): void
+  stop(): void
 }
 type ConstrutorReconhecedor = new () => Reconhecedor
 
@@ -29,6 +31,72 @@ export function comoDitar(): ComoDitar {
   if (ehNativo()) return 'nativo'
   if (ehDesktop()) return 'windows'
   return reconhecedorDoNavegador() ? 'navegador' : null
+}
+
+/**
+ * Transcrição enquanto um áudio é gravado (nota de voz): devolve o que foi entendido até `parar`. Só no navegador
+ * com Web Speech API. No Android o reconhecimento do sistema e o gravador disputam o microfone, e no Windows o
+ * WebView2 não reconhece voz: nesses dois devolve null, e a nota fica com o áudio para a pessoa escrever o texto.
+ * É também aqui que entra, no futuro, a transcrição por um serviço com a chave da própria pessoa.
+ */
+export function transcreverAoVivo(): { parar: () => Promise<string> } | null {
+  const Construtor = ehNativo() || ehDesktop() ? undefined : reconhecedorDoNavegador()
+  if (!Construtor) return null
+  let vivo = true
+  let anteriores = ''
+  let atual = ''
+  // Quem espera o fim da escuta, depois de parar: a última frase só chega depois do stop().
+  let aoTerminar: (() => void) | null = null
+  const r = new Construtor()
+  r.lang = 'pt-BR'
+  r.continuous = true
+  r.interimResults = false
+  r.maxAlternatives = 1
+  r.onresult = (e) => {
+    atual = Array.from(e.results, (x) => x[0]?.transcript.trim() ?? '')
+      .filter(Boolean)
+      .join(' ')
+  }
+  r.onerror = (e) => {
+    if (e.error !== 'no-speech') vivo = false
+  }
+  // O navegador encerra a escuta depois de um silêncio: recomeça enquanto a gravação segue.
+  r.onend = () => {
+    anteriores = [anteriores, atual].filter(Boolean).join(' ')
+    atual = ''
+    if (!vivo) return aoTerminar?.()
+    try {
+      r.start()
+    } catch {
+      vivo = false
+    }
+  }
+  try {
+    r.start()
+  } catch {
+    return null
+  }
+  const juntar = () => [anteriores, atual].filter(Boolean).join(' ')
+  return {
+    // Espera o fim da escuta, com limite: se o navegador não avisar, fica o que já chegou.
+    parar: () =>
+      new Promise<string>((resolve) => {
+        const pronto = () => {
+          clearTimeout(limite)
+          resolve(juntar())
+        }
+        const limite = setTimeout(pronto, 2000)
+        aoTerminar = pronto
+        const jaParado = !vivo
+        vivo = false
+        if (jaParado) return pronto()
+        try {
+          r.stop()
+        } catch {
+          pronto()
+        }
+      }),
+  }
 }
 
 /** Erro com texto pronto para mostrar. */

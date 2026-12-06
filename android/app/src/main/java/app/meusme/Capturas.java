@@ -21,7 +21,14 @@ final class Capturas {
     private static final String FILA = "fila";
     private static final String PACOTES = "pacotes";
     private static final String CANDIDATOS = "candidatos";
+    private static final String VISTAS = "vistas";
     private static final int LIMITE = 300;
+    /** Janela em que a mesma notificação repostada (atualização do banco) não entra de novo. */
+    static final long JANELA_REPETIDA = 10 * 60 * 1000;
+    /** Linha de notificação agrupada: o banco reposta o grupo inteiro ao longo do dia, com as linhas antigas. */
+    static final long JANELA_GRUPO = 24 * 60 * 60 * 1000;
+    /** O registro guarda até a janela maior; cada chamada decide qual vale para ela. */
+    private static final long GUARDAR_VISTAS = JANELA_GRUPO;
 
     static final Set<String> BANCOS_PADRAO = new HashSet<>(
         Arrays.asList("com.nu.production", "br.com.intermedium", "com.mercadopago.wallet", "com.picpay", "br.com.bradesco.next")
@@ -48,19 +55,40 @@ final class Capturas {
         prefs(c).edit().putStringSet(PACOTES, pacotes).apply();
     }
 
+    /**
+     * true se a mesma notificação (pacote, título e texto) já foi vista nos últimos 10 minutos. Fica num registro à
+     * parte da fila: depois que o app consome a fila, uma repostagem do banco ainda é reconhecida e não vira um
+     * segundo lançamento.
+     */
+    private static boolean jaVista(Context c, String pacote, String titulo, String texto, long quando, long janela) {
+        String chave = pacote + "\n" + titulo + "\n" + texto;
+        try {
+            JSONObject vistas = new JSONObject(prefs(c).getString(VISTAS, "{}"));
+            JSONObject atuais = new JSONObject();
+            java.util.Iterator<String> chaves = vistas.keys();
+            while (chaves.hasNext()) {
+                String k = chaves.next();
+                long t = vistas.getLong(k);
+                if (Math.abs(quando - t) < GUARDAR_VISTAS) atuais.put(k, t);
+            }
+            boolean repetida = atuais.has(chave) && Math.abs(quando - atuais.getLong(chave)) < janela;
+            if (!repetida) atuais.put(chave, quando);
+            prefs(c).edit().putString(VISTAS, atuais.toString()).apply();
+            return repetida;
+        } catch (JSONException e) {
+            prefs(c).edit().remove(VISTAS).apply();
+            return false;
+        }
+    }
+
     static synchronized void adicionar(Context c, String pacote, String titulo, String texto, long quando) {
+        adicionar(c, pacote, titulo, texto, quando, JANELA_REPETIDA);
+    }
+
+    static synchronized void adicionar(Context c, String pacote, String titulo, String texto, long quando, long janela) {
+        if (jaVista(c, pacote, titulo, texto, quando, janela)) return;
         try {
             JSONArray fila = new JSONArray(prefs(c).getString(FILA, "[]"));
-            // Ignora republicações idênticas dentro de 10 minutos.
-            for (int i = 0; i < fila.length(); i++) {
-                JSONObject o = fila.getJSONObject(i);
-                if (
-                    o.getString("pacote").equals(pacote) &&
-                    o.getString("titulo").equals(titulo) &&
-                    o.getString("texto").equals(texto) &&
-                    Math.abs(o.getLong("quando") - quando) < 10 * 60 * 1000
-                ) return;
-            }
             JSONObject nova = new JSONObject();
             nova.put("pacote", pacote).put("titulo", titulo).put("texto", texto).put("quando", quando);
             fila.put(nova);

@@ -15,6 +15,29 @@ export interface Captura {
   adiadaEm?: number
 }
 
+/**
+ * Nota: texto livre (Markdown simples) que não pede decisão. Pode ficar anexada a um projeto e virar tarefa ou
+ * projeto. `origem` e `autor` já existem para a nota de reunião e para o uso em equipe, que ainda não há.
+ */
+export interface Nota {
+  id: string
+  texto: string
+  criadoEm: number
+  /** Última mudança no texto; ordena a lista. */
+  editadoEm?: number
+  /** De onde veio: digitada, ditada, gravada (o áudio fica em src/audios.ts, com o id da nota, só neste aparelho) ou de reunião. */
+  origem: 'texto' | 'ditado' | 'audio' | 'reuniao'
+  audio?: { segundos: number }
+  /** Quem escreveu, quando a nota for compartilhada. Hoje fica vazio. */
+  autor?: string
+  projetoId?: string | null
+  fixada?: boolean
+  /** Fora da grade, sem ser apagada: aparece em "Ver arquivadas" e na busca. */
+  arquivada?: boolean
+  /** A tarefa ou o projeto que nasceu desta nota. */
+  virou?: { tipo: 'passo' | 'projeto' | 'lembrete'; id: string }
+}
+
 export interface Projeto {
   id: string
   titulo: string

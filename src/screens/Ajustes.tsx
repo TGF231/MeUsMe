@@ -3,7 +3,7 @@ import { TAMANHOS_TEXTO } from '../acessibilidade'
 import { lerBackup } from '../backup'
 import { exportarBackup, quandoFoiOBackup } from '../exportarBackup'
 import { ComoEscrever } from '../components/ComoEscrever'
-import { paraCSV, paraICS, paraMarkdown } from '../exportar'
+import { notasParaMarkdown, paraCSV, paraICS, paraMarkdown } from '../exportar'
 import { conectarGoogle, desconectarGoogle, sincronizarGoogle } from '../google'
 import { atalhoAtual, atalhoLegivel, definirIniciaComWindows, iniciaComWindows } from '../nativo/desktop'
 import { Sincronizacao } from '../components/Sincronizacao'
@@ -26,6 +26,7 @@ import { useAgenda } from '../stores/agenda'
 import { useConfig } from '../stores/config'
 import { useFinancas } from '../stores/financas'
 import { useMotor } from '../stores/motor'
+import { useNotas } from '../stores/notas'
 import { useStatusSync } from '../sync/motor'
 import { ACENTOS_PRONTOS, pareceSemantica, resolverAcento } from '../tema/cores'
 import { temaEfetivo } from '../tema/aplicar'
@@ -486,6 +487,12 @@ function Secoes() {
   )
 }
 
+const DENSIDADES = [
+  ['confortavel', 'Confortável'],
+  ['compacta', 'Compacta'],
+  ['larga', 'Larga'],
+] as const
+
 function Acessibilidade() {
   const { tamanhoTexto, alvosGrandes, avisosFicam, contrasteAlto, densidade, soTexto, ajustar } = useConfig()
   return (
@@ -508,18 +515,19 @@ function Acessibilidade() {
         Densidade
       </p>
       <div className="segmentado" role="group" aria-labelledby="densidade">
-        {(
-          [
-            ['confortavel', 'Confortável'],
-            ['compacta', 'Compacta'],
-          ] as const
-        ).map(([v, nome]) => (
-          <BotaoInterruptor key={v} ligado={densidade === v} onClick={() => ajustar({ densidade: v })}>
-            {nome}
-          </BotaoInterruptor>
-        ))}
+        {DENSIDADES
+          // Larga só existe na janela de computador: no toque os controles já têm o tamanho do dedo.
+          .filter(([v]) => v !== 'larga' || densidade === 'larga' || document.documentElement.dataset.layout === 'janela')
+          .map(([v, nome]) => (
+            <BotaoInterruptor key={v} ligado={densidade === v} onClick={() => ajustar({ densidade: v })}>
+              {nome}
+            </BotaoInterruptor>
+          ))}
       </div>
-      <p className="motivo">Compacta mostra mais de uma vez, com menos espaço entre os cartões. Vale só para este aparelho.</p>
+      <p className="motivo">
+        Compacta mostra mais de uma vez, com menos espaço entre os cartões. Larga, na janela de computador, aumenta controles e texto. Também muda
+        quantas notas cabem por linha. Vale só para este aparelho.
+      </p>
       <label className="check">
         <input type="checkbox" checked={soTexto} onChange={(e) => ajustar({ soTexto: e.target.checked })} />
         <span>
@@ -667,9 +675,12 @@ function Backup() {
           {mensagem}
         </p>
       )}
-      <p className="motivo">Também em formatos abertos, para abrir em qualquer programa: passos em Markdown, lançamentos em CSV (o Excel abre e o Importar lê de volta) e a agenda em .ics.</p>
+      <p className="motivo">Também em formatos abertos, para abrir em qualquer programa: passos e notas em Markdown, lançamentos em CSV (o Excel abre e o Importar lê de volta) e a agenda em .ics.</p>
       <div className="linha">
         <button onClick={() => baixarArquivo(`meusme-passos-${hoje()}.md`, paraMarkdown(useStore.getState(), hoje()), 'text/markdown')}>Passos (.md)</button>
+        <button onClick={() => baixarArquivo(`meusme-notas-${hoje()}.md`, notasParaMarkdown({ notas: useNotas.getState().notas, projetos: useStore.getState().projetos }, hoje()), 'text/markdown')}>
+          Notas (.md)
+        </button>
         <button onClick={() => baixarArquivo(`meusme-lancamentos-${hoje()}.csv`, paraCSV(useFinancas.getState()), 'text/csv')}>Lançamentos (.csv)</button>
         <button onClick={() => baixarArquivo(`meusme-agenda-${hoje()}.ics`, paraICS(useAgenda.getState(), Date.now()), 'text/calendar')}>Agenda (.ics)</button>
       </div>

@@ -1,5 +1,6 @@
 import type { Aba } from './navegacao.ts'
-import type { Captura, Evento, Ideia, Lembrete, Passo, Projeto, Transacao } from './types'
+import { nomeDaNota, restoDaNota } from './notas.ts'
+import type { Captura, Evento, Ideia, Lembrete, Nota, Passo, Projeto, Transacao } from './types'
 
 /**
  * Busca em tudo (V07 em docs/CONCORRENTES.md): passos, projetos, ideias, Caixa, lançamentos, compromissos e
@@ -24,6 +25,7 @@ export interface Fontes {
   transacoes: Transacao[]
   eventos: Evento[]
   lembretes: Lembrete[]
+  notas?: Nota[]
 }
 
 export const normalizar = (s: string) =>
@@ -63,6 +65,17 @@ export function buscar(f: Fontes, termo: string, desligados: Aba[] = [], limite 
       r.push({ chave: `ideia:${i.id}`, tipo: 'Ideia', texto: i.texto, detalhe: i.projetoId ? titulo.get(i.projetoId) : undefined, aba: 'projetos', projetoId: i.projetoId ?? undefined, quando: i.criadoEm })
   for (const c of f.capturas)
     if (casa(c.texto)) r.push({ chave: `captura:${c.id}`, tipo: 'Em espera', texto: c.texto, aba: 'caixa', quando: c.criadoEm })
+  for (const n of f.notas ?? [])
+    // Título e miolo sem as marcas de Markdown, como no cartão.
+    if (casa(n.texto))
+      r.push({
+        chave: `nota:${n.id}`,
+        tipo: n.arquivada ? 'Nota arquivada' : 'Nota',
+        texto: nomeDaNota(n),
+        detalhe: restoDaNota(n.texto).split('\n')[0] || undefined,
+        aba: 'notas',
+        quando: n.editadoEm ?? n.criadoEm,
+      })
   for (const t of f.transacoes)
     if (casa(t.descricao))
       r.push({ chave: `lancamento:${t.id}`, tipo: 'Lançamento', texto: t.descricao, detalhe: t.data.split('-').reverse().join('/'), aba: 'financas', quando: t.criadoEm })
