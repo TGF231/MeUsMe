@@ -24,7 +24,7 @@ function aplicarAcessibilidade() {
   else delete raiz.dataset.alvos
   if (contrasteAlto) raiz.dataset.contraste = 'alto'
   else delete raiz.dataset.contraste
-  if (densidade === 'compacta') raiz.dataset.densidade = 'compacta'
+  if (densidade !== 'confortavel') raiz.dataset.densidade = densidade
   else delete raiz.dataset.densidade
   if (soTexto) raiz.dataset.icones = 'nao'
   else delete raiz.dataset.icones

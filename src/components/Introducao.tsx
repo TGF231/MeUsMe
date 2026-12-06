@@ -13,7 +13,7 @@ const TELAS = [
   {
     titulo: 'Tire da cabeça.',
     texto:
-      'Ideia, tarefa, gasto, compromisso: toque em + e escreva. Organizar fica para depois: tudo fica em espera até você decidir. O que está guardado aqui não precisa ficar ocupando a sua memória.',
+      'Ideia, tarefa, gasto, compromisso: toque em + e escreva. Organizar fica para depois: tudo fica em espera até você decidir. O que só precisa ficar anotado, comece com “nota” e vai para Notas. O que está guardado aqui não precisa ficar ocupando a sua memória.',
   },
   {
     titulo: 'Linha de chegada.',

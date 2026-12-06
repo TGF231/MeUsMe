@@ -11,6 +11,8 @@ export interface ExemploTutorial {
   resultado: string
   /** O que o motor tem que devolver; null quando a promessa é "fica na Caixa". */
   espera: Pick<Interpretacao, 'classe' | 'titulo'> & Partial<Pick<Interpretacao, 'valor'>> | null
+  /** Quando a promessa é "vira nota": o texto que a nota tem que guardar (src/notas.ts, lerNota). */
+  nota?: string
 }
 
 export interface TelaTutorial {
@@ -40,6 +42,11 @@ export const TUTORIAL: TelaTutorial[] = [
       { texto: 'dentista 13:00', resultado: 'Compromisso às 13:00', espera: { classe: 'compromisso', titulo: 'Dentista' } },
       { texto: 'reunião amanhã 15h', resultado: 'Compromisso amanhã, às 15:00', espera: { classe: 'compromisso', titulo: 'Reunião' } },
     ],
+  },
+  {
+    titulo: '“Nota” vira nota',
+    texto: 'Comece com “nota” ou “anotação” para guardar o que só precisa ficar anotado. Vai direto para Notas, sem pedir decisão.',
+    exemplos: [{ texto: 'nota: senha do wi-fi é 1234', resultado: 'Nota guardada em Notas', espera: null, nota: 'Senha do wi-fi é 1234' }],
   },
   {
     titulo: 'O resto fica em espera',

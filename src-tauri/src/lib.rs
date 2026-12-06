@@ -30,14 +30,19 @@ fn mostrar_principal(app: &AppHandle) {
 }
 
 fn alternar_captura(app: &AppHandle) {
+    abrir_captura(app, false, true);
+}
+
+/// Mostra a janela de captura; com `nota`, ela abre já como "Nova nota". Com `alternar`, se já estiver à vista, fecha.
+fn abrir_captura(app: &AppHandle, nota: bool, alternar: bool) {
     let Some(janela) = app.get_webview_window("captura") else { return };
-    if janela.is_visible().unwrap_or(false) {
+    if alternar && janela.is_visible().unwrap_or(false) {
         let _ = janela.hide();
     } else {
         let _ = janela.center();
         let _ = janela.show();
         let _ = janela.set_focus();
-        let _ = janela.emit("abrir-captura", ());
+        let _ = janela.emit("abrir-captura", nota);
     }
 }
 
@@ -70,8 +75,9 @@ pub fn run() {
 
             let abrir = MenuItem::with_id(app, "abrir", "Abrir MeUsMe", true, None::<&str>)?;
             let capturar = MenuItem::with_id(app, "capturar", "Capturar", true, None::<&str>)?;
+            let nota = MenuItem::with_id(app, "nota", "Nova nota", true, None::<&str>)?;
             let sair = MenuItem::with_id(app, "sair", "Sair", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&abrir, &capturar, &sair])?;
+            let menu = Menu::with_items(app, &[&abrir, &capturar, &nota, &sair])?;
             TrayIconBuilder::with_id("principal")
                 .icon(app.default_window_icon().cloned().expect("ícone do app"))
                 .tooltip("MeUsMe")
@@ -80,6 +86,7 @@ pub fn run() {
                 .on_menu_event(|app, evento| match evento.id.as_ref() {
                     "abrir" => mostrar_principal(app),
                     "capturar" => alternar_captura(app),
+                    "nota" => abrir_captura(app, true, false),
                     "sair" => {
                         uso::salvar(app);
                         app.exit(0);

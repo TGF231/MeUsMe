@@ -13,17 +13,21 @@ const REPETIR: Record<Lembrete['repetir'], string> = {
 
 interface Props {
   inicial?: string
+  /** Nota do lembrete já preenchida (lembrete que nasce de uma nota). */
+  notaInicial?: string
+  /** Recebe o id do lembrete criado. */
+  onCriado?: (id: string) => void
   onPronto?: () => void
   onCancelar?: () => void
 }
 
-export function LembreteForm({ inicial = '', onPronto, onCancelar }: Props) {
+export function LembreteForm({ inicial = '', notaInicial = '', onCriado, onPronto, onCancelar }: Props) {
   const criar = useAgenda((s) => s.criarLembrete)
   const [texto, setTexto] = useState(inicial)
   const [data, setData] = useState(hoje())
   const [horaTexto, setHoraTexto] = useState(() => horaInput(Math.ceil((Date.now() + 3_600_000) / 1_800_000) * 1_800_000))
   const [repetir, setRepetir] = useState<Lembrete['repetir']>('nunca')
-  const [nota, setNota] = useState('')
+  const [nota, setNota] = useState(notaInicial)
 
   return (
     <form
@@ -31,7 +35,8 @@ export function LembreteForm({ inicial = '', onPronto, onCancelar }: Props) {
       onSubmit={(e) => {
         e.preventDefault()
         if (!texto.trim()) return
-        criar({ texto: texto.trim(), quando: juntarDataHora(data, horaTexto), repetir, nota: nota.trim() || undefined })
+        const id = criar({ texto: texto.trim(), quando: juntarDataHora(data, horaTexto), repetir, nota: nota.trim() || undefined })
+        onCriado?.(id)
         setTexto('')
         setNota('')
         onPronto?.()

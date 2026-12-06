@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { cofrinhos } from '../cofrinhos'
 import { CapturaBancos } from '../components/CapturaBancos'
 import { LancamentoForm } from '../components/LancamentoForm'
 import { ListaDeEspera } from '../components/ListaDeEspera'
@@ -80,6 +81,44 @@ function Assinaturas({ mes }: { mes: string }) {
           </span>
         </div>
       ))}
+    </div>
+  )
+}
+
+/**
+ * Cofrinhos, caixinhas e porquinhos: guardar e resgatar são transferências, então não aparecem nos gastos. Aqui fica
+ * quanto ainda está guardado em cada um, pelo que as notificações registraram.
+ */
+function Cofrinhos() {
+  const transacoes = useFinancas((f) => f.transacoes)
+  const lista = useMemo(() => cofrinhos(transacoes), [transacoes])
+  if (lista.length === 0) return null
+  const total = lista.reduce((s, c) => s + c.guardado, 0)
+
+  return (
+    <div className="cartao compacto">
+      <h2 className="rotulo">Guardado em cofrinhos</h2>
+      {lista.map((c) => (
+        <div key={c.nome} className="linha entre item">
+          <span>
+            {c.nome}
+            {c.rendeu > 0 && (
+              <>
+                <br />
+                <span className="motivo">já rendeu {reais(c.rendeu)}</span>
+              </>
+            )}
+          </span>
+          <span className="valor">{reais(c.guardado)}</span>
+        </div>
+      ))}
+      {lista.length > 1 && (
+        <p className="linha entre">
+          <b>Total</b>
+          <b>{reais(total)}</b>
+        </p>
+      )}
+      <p className="motivo">Pelo que as notificações do banco avisaram. Não entra nos gastos: é dinheiro que mudou de lugar.</p>
     </div>
   )
 }
@@ -174,6 +213,7 @@ function Resumo({ sync, onVerFontes }: { sync: ReturnType<typeof useSyncAutomati
             </div>
           </>
         )}
+        <Cofrinhos />
       </div>
       <div className="col">
         <h2>Para onde foi o dinheiro em {nomeDoMes(mes).split(' ')[0].toLowerCase()}</h2>

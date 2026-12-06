@@ -1,6 +1,6 @@
 /** Backup em arquivo JSON (testes em testes/backup.test.ts). */
 
-export const CHAVES_BACKUP = ['meusme', 'meusme-financas', 'meusme-agenda', 'meusme-config']
+export const CHAVES_BACKUP = ['meusme', 'meusme-financas', 'meusme-agenda', 'meusme-config', 'meusme-notas']
 const VERSAO = 1
 
 /** Monta o arquivo a partir de uma função de leitura (localStorage.getItem, no app). */

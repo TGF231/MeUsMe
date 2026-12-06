@@ -9,7 +9,7 @@ import { HUMORES } from '../rotulos'
 import { minutosDoPasso, useStore } from '../store'
 import { useAgenda } from '../stores/agenda'
 import { dataISO, duracao, hora, hoje, nomeDoDia } from '../util'
-import { Simbolo } from '../components/Icone'
+import { IconeNoTexto, Simbolo } from '../components/Icone'
 import { contagemDasRotinas } from '../rotinas'
 import { DIAS_PARADO, passosPorSemana, situacaoDosProjetos } from '../indicadores'
 
@@ -204,7 +204,7 @@ export function Historico() {
                 {trabalhados.map(({ passo, minutos }) => (
                   <div key={passo!.id} className="registro andamento">
                     <span className="flex">
-                      <Simbolo c="⏱" diz="Em andamento" />
+                      <IconeNoTexto nome="cronometro" diz="Em andamento" />
                       {passo!.texto}
                       <span className="motivo"> · {passo!.feitoEm ? 'concluído em outro dia' : 'ainda em andamento'}</span>
                     </span>
@@ -214,7 +214,7 @@ export function Historico() {
                 {compromissos.map((e) => (
                   <div key={e.id} className="registro compromisso">
                     <span className="flex">
-                      <Simbolo c="📅" diz="Compromisso" />
+                      <IconeNoTexto nome="agenda" diz="Compromisso" />
                       {e.titulo}
                       <span className="motivo"> · {hora(e.inicio)}</span>
                     </span>

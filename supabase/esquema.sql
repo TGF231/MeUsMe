@@ -16,12 +16,11 @@ create index if not exists registros_usuario_atualizado on public.registros (usu
 -- Limites: protegem o banco de um aparelho com defeito (ou de alguém usando a chave pública fora do app) gravando
 -- coleção inventada, identificador enorme ou registro gigante. O app confere os mesmos limites antes de enviar
 -- (src/sync/planejar.ts, LIMITES_SERVIDOR) e deixa de fora o que o servidor recusaria.
-do $$
-begin
-  alter table public.registros add constraint registros_colecao_valida
-    check (colecao ~ '^(nucleo|financas|agenda|config)\.[A-Za-z0-9]{1,48}$');
-exception when duplicate_object then null;
-end $$;
+-- A regra de coleção é refeita a cada execução (drop + add), para uma coleção nova (como notas) chegar ao banco que
+-- já tem a regra antiga.
+alter table public.registros drop constraint if exists registros_colecao_valida;
+alter table public.registros add constraint registros_colecao_valida
+  check (colecao ~ '^(nucleo|financas|agenda|config|notas)\.[A-Za-z0-9]{1,48}$');
 
 do $$
 begin

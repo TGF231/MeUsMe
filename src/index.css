@@ -2381,4 +2381,220 @@ button.perigo:hover {
   min-height: var(--alvo);
   padding: 0 16px;
   font-size: 0.9rem;
+/*
+ * Notas: cartões quadrados com o canto de cima dobrado, como um papel de recado. Em pé no celular cabem dois por
+ * linha; deitado ou em tela larga, quantos couberem com o lado mínimo da densidade escolhida em Ajustes.
+ */
+.notas {
+  --nota-lado: calc(var(--megui-esp-12) * 4);
+  --nota-dobra: var(--megui-esp-4);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--megui-esp-2);
+}
+
+@media (orientation: landscape), (min-width: 600px) {
+  .notas {
+    grid-template-columns: repeat(auto-fill, minmax(var(--nota-lado), 1fr));
+  }
+}
+
+:root[data-densidade='compacta'] .notas {
+  --nota-lado: calc(var(--megui-esp-12) * 3);
+}
+
+:root[data-densidade='larga'] .notas {
+  --nota-lado: calc(var(--megui-esp-12) * 5);
+}
+
+/* O recorte tira o canto; o triângulo por cima é a dobra do papel. */
+:root .notas .nota {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: var(--megui-esp-1);
+  padding: var(--megui-esp-3);
+  border: 1px solid var(--borda-2);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  font-weight: var(--megui-tipo-corpo-peso);
+  text-align: left;
+  white-space: normal;
+  overflow: hidden;
+  clip-path: polygon(0 0, calc(100% - var(--nota-dobra)) 0, 100% var(--nota-dobra), 100% 100%, 0 100%);
+}
+
+.nota::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--nota-dobra);
+  height: var(--nota-dobra);
+  background: var(--borda-2);
+  clip-path: polygon(0 0, 0 100%, 100% 100%);
+}
+
+:root .notas .nota:hover {
+  background: var(--superficie-2);
+}
+
+/* O recorte esconderia o anel de foco de fora: ele vai para dentro do cartão. */
+.nota:focus-visible {
+  outline-offset: calc(-1 * var(--megui-esp-1));
+}
+
+:root .notas .nota.fixada {
+  border-color: var(--acento-linha);
+}
+
+.nota.fixada::after {
+  background: var(--acento-linha);
+}
+
+.nota-titulo {
+  padding-right: var(--nota-dobra);
+  font-weight: var(--peso-forte);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.nota-corpo {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  color: var(--suave);
+  font-size: 0.9rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.nota-rodape {
+  color: var(--suave);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Texto longo com o microfone ao lado, alinhado ao topo do campo. */
+.linha.topo-alinhado {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.linha.topo-alinhado > textarea {
+  flex: 1;
+  min-width: 0;
+}
+
+/* A nota é texto corrido, não uma colagem de lista: fonte e corpo do texto, não os do mono das outras áreas. */
+textarea#nota-texto {
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: var(--megui-tipo-corpo-altura);
+}
+
+/* Filtro acima da grade de notas, na largura toda. */
+.filtro-notas > input {
+  width: 100%;
+}
+
+/* Barra de formatação da nota: botões pequenos, que quebram em linha no celular. */
+.barra-formatar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--megui-esp-1);
+}
+
+/* Alvo de toque inteiro (44px no celular, 28px na janela de computador). */
+.barra-formatar .mini-botao {
+  margin-left: 0;
+  min-height: var(--alvo);
+  padding-inline: var(--megui-esp-3);
+}
+
+/* Itens de marcar da nota: a linha inteira é alvo de toque; o feito fica riscado e apagado, mas legível. */
+.itens-marcar {
+  list-style: none;
+  padding: 0;
+}
+
+.itens-marcar .check {
+  min-height: var(--alvo);
+}
+
+.itens-marcar .check.feito > span {
+  text-decoration: line-through;
+  color: var(--suave);
+}
+
+/* Ícone no meio do texto: na linha de base do texto, com um respiro antes da palavra. */
+.icone-no-texto > svg {
+  vertical-align: -3px;
+  margin-right: var(--megui-esp-1);
+}
+
+/* Botão com ícone desenhado e texto: os dois na mesma linha, com o respiro da escala. */
+:root .com-icone {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--megui-esp-2);
+}
+
+.nota-lida {
+  display: flex;
+  flex-direction: column;
+  gap: var(--megui-esp-2);
+  overflow-wrap: anywhere;
+}
+
+.nota-lida :is(h2, h3, h4, p, ul) {
+  margin: 0;
+}
+
+.nota-lida p {
+  white-space: pre-line;
+}
+
+.nota-lida ul {
+  padding-left: var(--megui-esp-6);
+}
+
+/*
+ * Densidade larga, só na janela de computador: controles e texto um degrau acima, além do respiro. O MegUI define
+ * densidade como multiplicador (normal e compacta); aqui os valores saem da soma de tokens que já existem, até a
+ * densidade larga entrar na definição do sistema (docs/MEGUI.md).
+ */
+:root[data-layout='janela'][data-densidade='larga'] {
+  font-size: calc(var(--escala-texto, 1) * (var(--megui-tipo-corpo) + var(--megui-esp-meio)));
+  --alvo: calc(var(--megui-normal-controle) + var(--megui-esp-2));
+}
+
+:root[data-layout='janela'][data-densidade='larga'] :is(button:not(.mg-botao-janela), .botao-arquivo, .mg-botao) {
+  padding: var(--megui-esp-2) var(--megui-esp-4);
+}
+
+:root[data-layout='janela'][data-densidade='larga'] :is(input, select, textarea, .mg-campo) {
+  padding: var(--megui-esp-2) var(--megui-esp-3);
+}
+
+:root[data-layout='janela'][data-densidade='larga'] .tela {
+  gap: var(--megui-esp-4);
+}
+
+:root[data-layout='janela'][data-densidade='larga'] .cartao {
+  padding: var(--megui-esp-6);
+  gap: var(--megui-esp-3);
 }

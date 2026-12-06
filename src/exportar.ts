@@ -1,9 +1,10 @@
-import type { Captura, Categoria, Conta, Evento, Ideia, Lembrete, Passo, Projeto, Transacao } from './types'
+import { nomeDaNota, ordenarNotas } from './notas.ts'
+import type { Captura, Categoria, Conta, Evento, Ideia, Lembrete, Nota, Passo, Projeto, Transacao } from './types'
 import { dataISO } from './util.ts'
 
 /**
  * Exportar em formatos abertos (D20 em docs/CONCORRENTES.md), além do backup em JSON:
- * - Markdown: projetos com os passos (feitos e pendentes), tarefas soltas, Caixa e ideias;
+ * - Markdown: projetos com os passos (feitos e pendentes), tarefas soltas, Caixa e ideias; e, à parte, as notas;
  * - CSV: lançamentos, no padrão do Excel em português (ponto e vírgula, vírgula decimal), e o próprio Importar lê de volta;
  * - .ics: compromissos e lembretes, para qualquer agenda.
  */
@@ -33,6 +34,36 @@ export function paraMarkdown(d: { projetos: Projeto[]; passos: Passo[]; capturas
   if (d.capturas.length) partes.push(`## Em espera\n\n${d.capturas.map((c) => `- ${c.texto || '(recado de voz)'}`).join('\n')}`)
   const ideias = d.ideias.map((i) => `- ${i.texto}${i.projetoId ? ` (${d.projetos.find((p) => p.id === i.projetoId)?.titulo ?? 'projeto apagado'})` : ''}`)
   if (ideias.length) partes.push(`## Ideias\n\n${ideias.join('\n')}`)
+  return partes.join('\n\n') + '\n'
+}
+
+/**
+ * Notas em Markdown: cada nota é uma seção com o título dela, e os títulos de dentro descem dois níveis para não
+ * competir com o da nota. Fixadas primeiro, como na tela.
+ */
+export function notasParaMarkdown(d: { notas: Nota[]; projetos: Projeto[] }, hoje: string) {
+  const partes = [`# Notas do MeUsMe\n\nExportadas em ${dataBR(hoje)}.`]
+  for (const n of ordenarNotas(d.notas)) {
+    const titulo = nomeDaNota(n, 200)
+    const linhas = n.texto.split('\n')
+    // A primeira linha com texto já é o título da seção.
+    const primeira = linhas.findIndex((l) => l.trim())
+    const corpo = linhas
+      .slice(primeira + 1)
+      .map((l) => l.replace(/^(\s*)(#{1,3})(\s)/, (_, a: string, h: string, b: string) => `${a}${'#'.repeat(Math.min(h.length + 2, 6))}${b}`))
+      .join('\n')
+      .trim()
+    const projeto = n.projetoId ? d.projetos.find((p) => p.id === n.projetoId)?.titulo : undefined
+    const sobre = [
+      `criada em ${dataBR(dataISO(n.criadoEm))}`,
+      n.fixada && 'fixada',
+      n.arquivada && 'arquivada',
+      projeto && `projeto: ${projeto}`,
+      n.audio && `com áudio de ${Math.round(n.audio.segundos)} s, só no aparelho que gravou`,
+    ].filter(Boolean)
+    partes.push([`## ${titulo}`, `_${sobre.join(' · ')}_`, corpo].filter(Boolean).join('\n\n'))
+  }
+  if (d.notas.length === 0) partes.push('Nenhuma nota.')
   return partes.join('\n\n') + '\n'
 }
 

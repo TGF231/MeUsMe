@@ -21,6 +21,8 @@ import { ehAndroid, ehDesktop, ehNativo } from './nativo/plataforma'
 import { Agora, Planejar } from './screens/Agora'
 import { useAtencoes } from './atencoes'
 import { useStore } from './store'
+import { useNotas } from './stores/notas'
+import { comMaiuscula } from './notas'
 import { AVISO_MS, useAvisos, useConfig } from './stores/config'
 import { useSincronizacao } from './sync/motor'
 import { BotaoVoz } from './components/BotaoVoz'
@@ -41,6 +43,7 @@ const carregarAjustes = () => import('./screens/Ajustes')
 const carregarCaixa = () => import('./screens/Caixa')
 const carregarFinancas = () => import('./screens/Financas')
 const carregarHistorico = () => import('./screens/Historico')
+const carregarNotas = () => import('./screens/Notas')
 const carregarProjetos = () => import('./screens/Projetos')
 const carregarTarefas = () => import('./screens/Tarefas')
 const Agenda = lazy(() => carregarAgenda().then((m) => ({ default: m.Agenda })))
@@ -48,12 +51,13 @@ const Ajustes = lazy(() => carregarAjustes().then((m) => ({ default: m.Ajustes }
 const Caixa = lazy(() => carregarCaixa().then((m) => ({ default: m.Caixa })))
 const Financas = lazy(() => carregarFinancas().then((m) => ({ default: m.Financas })))
 const Historico = lazy(() => carregarHistorico().then((m) => ({ default: m.Historico })))
+const Notas = lazy(() => carregarNotas().then((m) => ({ default: m.Notas })))
 const Projetos = lazy(() => carregarProjetos().then((m) => ({ default: m.Projetos })))
 const Tarefas = lazy(() => carregarTarefas().then((m) => ({ default: m.Tarefas })))
 const Rotinas = lazy(() => carregarTarefas().then((m) => ({ default: m.Rotinas })))
 
 function precarregarTelas() {
-  const todas = [carregarAgenda, carregarAjustes, carregarCaixa, carregarFinancas, carregarHistorico, carregarProjetos, carregarTarefas]
+  const todas = [carregarAgenda, carregarAjustes, carregarCaixa, carregarFinancas, carregarHistorico, carregarNotas, carregarProjetos, carregarTarefas]
   const carregar = () => todas.forEach((c) => void c().catch(() => {}))
   if ('requestIdleCallback' in window) window.requestIdleCallback(carregar, { timeout: 4000 })
   else setTimeout(carregar, 1500)
@@ -70,14 +74,16 @@ const NOMES: Record<Aba, string> = {
   projetos: 'Projetos',
   tarefas: 'Tarefas',
   rotinas: 'Rotinas',
+  notas: 'Notas',
   historico: 'Histórico',
   ajustes: 'Ajustes',
 }
 
-// Só três abas: o que está em ação, o que espera ser organizado e o dinheiro, que tem subabas e ajustes próprios.
-const ABAS: { id: 'agora' | 'caixa' | 'financas'; nome: string }[] = [
+// Quatro abas: o que está em ação, o que espera ser organizado, as notas e o dinheiro, que tem subabas e ajustes próprios.
+const ABAS: { id: 'agora' | 'caixa' | 'notas' | 'financas'; nome: string }[] = [
   { id: 'agora', nome: 'Em ação' },
   { id: 'caixa', nome: 'Em espera' },
+  { id: 'notas', nome: 'Notas' },
   { id: 'financas', nome: 'Finanças' },
 ]
 
@@ -219,7 +225,17 @@ function desfazerUltimoAviso(e: KeyboardEvent) {
   fechar(ultimo.id)
 }
 
-function CapturaRapida({ onFechar, comVoz = false }: { onFechar: () => void; comVoz?: boolean }) {
+/** Guarda o texto como nota, sem passar pelo motor, e avisa com Desfazer (captura aberta pelo atalho "Nota por voz"). */
+function guardarNota(texto: string, falado: boolean) {
+  const t = comMaiuscula(texto)
+  if (!t) return
+  const id = useNotas.getState().criar(t, { origem: falado ? 'ditado' : 'texto' })
+  useAvisos.getState().mostrar('Nota guardada', t.length > 80 ? `${t.slice(0, 80)}…` : t, {
+    acao: { rotulo: 'Desfazer', fazer: () => useNotas.getState().remover(id) },
+  })
+}
+
+function CapturaRapida({ onFechar, comVoz = false, nota = false }: { onFechar: () => void; comVoz?: boolean; nota?: boolean }) {
   const [texto, setTexto] = useState('')
   const [exemplo] = useState(() => EXEMPLOS_DE_CAMPO[Math.floor(Math.random() * EXEMPLOS_DE_CAMPO.length)])
   const janela = useJanelaModal()
@@ -238,7 +254,7 @@ function CapturaRapida({ onFechar, comVoz = false }: { onFechar: () => void; com
       }}
     >
       <Dialogo
-        titulo="Captura rápida"
+        titulo={nota ? 'Nova nota' : 'Captura rápida'}
         role="none"
         aria-modal={undefined}
         aria-label={undefined}
@@ -250,12 +266,13 @@ function CapturaRapida({ onFechar, comVoz = false }: { onFechar: () => void; com
           className="form"
           onSubmit={(e) => {
             e.preventDefault()
-            void organizar(texto)
+            if (nota) guardarNota(texto, false)
+            else void organizar(texto)
             onFechar()
           }}
         >
           <label className="rotulo" htmlFor="captura-rapida">
-            O que está na sua cabeça?
+            {nota ? 'O que anotar?' : 'O que está na sua cabeça?'}
           </label>
           <div className="linha">
             {/* O aria-label repete o rótulo: sem ele, a WebView do Android entrega ao TalkBack só o exemplo como dica. */}
@@ -264,14 +281,16 @@ function CapturaRapida({ onFechar, comVoz = false }: { onFechar: () => void; com
               id="captura-rapida"
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
-              placeholder={`Ex.: ${exemplo}`}
-              aria-label="O que está na sua cabeça?"
+              placeholder={nota ? 'Ex.: senha do wi-fi da sala 3' : `Ex.: ${exemplo}`}
+              aria-label={nota ? 'O que anotar?' : 'O que está na sua cabeça?'}
             />
             {/* Falou, guardou: o ditado passa pelo motor na hora, junto do que já estava escrito. */}
             <BotaoVoz
               iniciar={comVoz}
               onTexto={(falado) => {
-                void organizar([texto.trim(), falado].filter(Boolean).join(' '))
+                const junto = [texto.trim(), falado].filter(Boolean).join(' ')
+                if (nota) guardarNota(junto, true)
+                else void organizar(junto, true)
                 onFechar()
               }}
             />
@@ -305,6 +324,8 @@ export default function App() {
   const abas = abasVisiveis(desligados)
   const [capturando, setCapturando] = useState(false)
   const [comVoz, setComVoz] = useState(false)
+  // A captura aberta pelo atalho "Nota por voz" guarda nota.
+  const [paraNota, setParaNota] = useState(false)
   // Texto com que a busca abre (o que já foi digitado na barra de título); false: fechada.
   const [buscando, setBuscando] = useState<string | false>(false)
   // Remonta o campo da barra de título quando a busca fecha, para ele voltar vazio.
@@ -331,11 +352,12 @@ export default function App() {
     return () => window.removeEventListener('meusme:capturar', abrir)
   }, [])
 
-  // Ctrl+Espaço abre a captura rápida; Ctrl+Z desfaz o que o motor acabou de criar.
+  // Ctrl+Espaço abre a captura rápida (com Shift, ou na aba Notas, já como nota); Ctrl+Z desfaz o que o motor acabou de criar.
   useEffect(() => {
     const atalho = (e: KeyboardEvent) => {
       if (e.ctrlKey && e.code === 'Space') {
         e.preventDefault()
+        setParaNota((e.shiftKey || useNavegacao.getState().aba === 'notas') && !useConfig.getState().modulosDesligados.includes('notas'))
         setCapturando(true)
       } else if (e.ctrlKey && e.code === 'KeyK') {
         // Ctrl+K: buscar em tudo (V07).
@@ -418,6 +440,7 @@ export default function App() {
       }
       if (e.voz || e.abrir) {
         setComVoz(Boolean(e.voz))
+        setParaNota(Boolean(e.nota) && !useConfig.getState().modulosDesligados.includes('notas'))
         setCapturando(true)
       }
     }
@@ -453,6 +476,13 @@ export default function App() {
   useEffect(() => {
     if (desligados.includes(aba)) setAba('agora')
   }, [aba, desligados, setAba])
+
+  // Botão + e "Capturar": na aba Notas, quem toca quer anotar, então a captura já abre como nota.
+  const abrirCaptura = () => {
+    setParaNota(aba === 'notas')
+    setCapturando(true)
+  }
+  const capturaRotulo = aba === 'notas' ? 'Nova nota' : 'Captura rápida'
 
   const nomeDaAba = NOMES[aba]
   // A aba que acende na faixa: Agenda acende Em ação, Projetos acende Em espera.
@@ -491,6 +521,7 @@ export default function App() {
             <Suspense fallback={<section className="tela" aria-busy="true" />}>
               {aba === 'agenda' && <Agenda />}
               {aba === 'caixa' && <Caixa />}
+              {aba === 'notas' && <Notas />}
               {aba === 'financas' && <Financas />}
               {aba === 'tarefas' && <Tarefas />}
               {aba === 'rotinas' && <Rotinas />}
@@ -507,7 +538,7 @@ export default function App() {
     <>
       {buscando !== false && <Busca inicial={buscando} onFechar={() => (setBuscando(false), setBuscas((n) => n + 1))} />}
       {novidades && <OQueMudou onFechar={() => setNovidades(false)} />}
-      {capturando && <CapturaRapida comVoz={comVoz} onFechar={() => (setCapturando(false), setComVoz(false))} />}
+      {capturando && <CapturaRapida comVoz={comVoz} nota={paraNota} onFechar={() => (setCapturando(false), setComVoz(false), setParaNota(false))} />}
     </>
   )
 
@@ -561,7 +592,7 @@ export default function App() {
             <aside aria-label="Captura rápida">
               <AcaoPrimaria
                 icone={<Icone nome="capturar" tamanho={20} />}
-                onClick={() => setCapturando(true)}
+                onClick={abrirCaptura}
                 title="Captura rápida (Ctrl+Espaço)"
                 aria-keyshortcuts="Control+Space"
               >
@@ -600,7 +631,7 @@ export default function App() {
           Pular para o conteúdo
         </a>
         <p className="marca">MeUsMe</p>
-        <Botao variante="acento" className="nav-capturar" onClick={() => setCapturando(true)} title="Captura rápida (Ctrl+Espaço)">
+        <Botao variante="acento" className="nav-capturar" onClick={abrirCaptura} title={`${capturaRotulo} (Ctrl+Espaço)`}>
           <span aria-hidden="true">+</span> Capturar <kbd>Ctrl+Espaço</kbd>
         </Botao>
         {abas.map((a, i) => (
@@ -669,7 +700,7 @@ export default function App() {
       <Avisos />
 
       {/* No celular não há Ctrl+Espaço: o leitor de tela não precisa anunciar um atalho que não existe ali. */}
-      <button className="fab" aria-label={ehAndroid() ? 'Captura rápida' : 'Captura rápida (Ctrl+Espaço)'} title="Captura rápida (Ctrl+Espaço)" onClick={() => setCapturando(true)}>
+      <button className="fab" aria-label={ehAndroid() ? capturaRotulo : `${capturaRotulo} (Ctrl+Espaço)`} title={`${capturaRotulo} (Ctrl+Espaço)`} onClick={abrirCaptura}>
         +
       </button>
 

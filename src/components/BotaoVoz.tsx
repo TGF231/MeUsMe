@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ErroDeVoz, comoDitar, ditar } from '../nativo/voz'
+import { Icone } from './Icone'
 
 /**
  * Botão de microfone ao lado de um campo: o que for falado vai para `onTexto`. Com `iniciar`, começa a ouvir ao
@@ -37,7 +38,7 @@ export function BotaoVoz({ onTexto, iniciar = false }: { onTexto: (texto: string
   return (
     <>
       <button type="button" className={`icone-botao${ouvindo ? ' ativo' : ''}`} onClick={ouvir} disabled={ouvindo} aria-label={ouvindo ? 'Ouvindo…' : 'Ditar'}>
-        🎙
+        <Icone nome="microfone" tamanho={20} />
       </button>
       {aviso && (
         <p className="motivo aviso-voz" role="status">

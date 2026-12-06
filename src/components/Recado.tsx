@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { guardarAudio, lerAudio } from '../audios'
+import { provedorAtual } from '../ia/provedor'
 import { useStore } from '../store'
 import { novoId } from '../util'
-import { Simbolo } from './Icone'
+import { Icone } from './Icone'
 import { Botao } from '../tema/megui-react.mjs'
 
 // Recado é para tirar da cabeça, não para ditar um texto longo.
@@ -12,8 +13,16 @@ const podeGravar = () => typeof MediaRecorder !== 'undefined' && !!navigator.med
 
 const relogio = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 
-/** Grava um recado de voz direto na Caixa: um toque começa, outro termina. */
-export function GravarRecado() {
+interface PropsGravar {
+  /** Recebe o id com que o áudio foi guardado. Sem isto, o recado vai para a Caixa. */
+  aoGravar?: (id: string, segundos: number, falado: string | null) => void
+  rotulo?: string
+  /** Tenta transcrever enquanto grava (pelo provedor em uso, src/ia/provedor.ts; hoje, só onde o aparelho deixa). */
+  transcrever?: boolean
+}
+
+/** Grava um recado de voz direto na Caixa (ou uma nota de voz, com `aoGravar`): um toque começa, outro termina. */
+export function GravarRecado({ aoGravar, rotulo = 'Gravar um recado', transcrever = false }: Readonly<PropsGravar>) {
   const capturarAudio = useStore((s) => s.capturarAudio)
   const [gravando, setGravando] = useState<{ parar: () => void; inicio: number } | null>(null)
   const [passados, setPassados] = useState(0)
@@ -47,17 +56,20 @@ export function GravarRecado() {
     const gravador = new MediaRecorder(fluxo)
     const pedacos: Blob[] = []
     const inicio = Date.now()
+    const transcricao = transcrever ? provedorAtual().transcreverAoVivo() : null
     gravador.ondataavailable = (e) => e.data.size && pedacos.push(e.data)
     gravador.onstop = async () => {
       fluxo.getTracks().forEach((t) => t.stop())
       setGravando(null)
       setPassados(0)
       const segundos = Math.round((Date.now() - inicio) / 1000)
+      const falado = (await transcricao?.parar()) || null
       if (segundos < 1 || pedacos.length === 0) return
       const id = novoId()
       try {
         await guardarAudio(id, new Blob(pedacos, { type: gravador.mimeType }))
-        capturarAudio(id, segundos)
+        if (aoGravar) aoGravar(id, segundos, falado)
+        else capturarAudio(id, segundos)
       } catch {
         setAviso('Não deu para guardar o áudio neste navegador (janela anônima?).')
       }
@@ -69,14 +81,14 @@ export function GravarRecado() {
   return (
     <div className="linha">
       {gravando ? (
-        <Botao variante="acento" type="button" onClick={gravando.parar}>
-          <Simbolo c="■" />
+        <Botao variante="acento" type="button" className="com-icone" onClick={gravando.parar}>
+          <Icone nome="parar" tamanho={16} />
           Parar e guardar · {relogio(passados)}
         </Botao>
       ) : (
-        <button type="button" onClick={comecar}>
-          <Simbolo c="🎙" />
-          Gravar um recado
+        <button type="button" className="com-icone" onClick={comecar}>
+          <Icone nome="microfone" tamanho={16} />
+          {rotulo}
         </button>
       )}
       {aviso && (
@@ -88,8 +100,8 @@ export function GravarRecado() {
   )
 }
 
-/** Toca o recado guardado neste aparelho. */
-export function OuvirRecado({ id, segundos }: { id: string; segundos: number }) {
+/** Toca o recado (ou a nota de voz) guardado neste aparelho. */
+export function OuvirRecado({ id, segundos, de = 'recado' }: { id: string; segundos: number; de?: 'recado' | 'nota' }) {
   const [url, setUrl] = useState<string | null>(null)
   const [faltando, setFaltando] = useState(false)
   const atual = useRef<string | null>(null)
@@ -110,6 +122,7 @@ export function OuvirRecado({ id, segundos }: { id: string; segundos: number }) 
     }
   }, [id])
 
-  if (faltando) return <p className="motivo">O áudio deste recado não está neste aparelho.</p>
-  return url ? <audio className="recado" controls src={url} aria-label={`Recado de voz de ${relogio(segundos)}`} /> : null
+  if (faltando)
+    return <p className="motivo">O áudio {de === 'nota' ? 'desta nota ficou no aparelho que gravou' : 'deste recado não está neste aparelho'}.</p>
+  return url ? <audio className="recado" controls src={url} aria-label={`${de === 'nota' ? 'Nota' : 'Recado'} de voz de ${relogio(segundos)}`} /> : null
 }

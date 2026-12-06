@@ -117,7 +117,7 @@ export function confirmarEnvio(base: Base, enviados: Remota[]): Base {
  * Os mesmos limites que o servidor confere (supabase/esquema.sql). Registro fora deles não é enviado: o servidor
  * recusaria o lote inteiro e a sincronização ficaria parada tentando de novo.
  */
-export const LIMITES_SERVIDOR = { colecao: /^(nucleo|financas|agenda|config)\.[A-Za-z0-9]{1,48}$/, id: 128, bytes: 262144 } as const
+export const LIMITES_SERVIDOR = { colecao: /^(nucleo|financas|agenda|config|notas)\.[A-Za-z0-9]{1,48}$/, id: 128, bytes: 262144 } as const
 
 /** Por que o servidor recusaria este registro, ou null se ele cabe. */
 export function motivoRecusa(r: Remota): string | null {
