@@ -308,28 +308,28 @@ function Dialogo({ titulo, acoes = [], aoFechar, largura = 420, className, style
   })));
 }
 
-// src/telas/TelaEscrituracao.tsx
+// src/telas/TelaTrabalho.tsx
 import * as React26 from "react";
 var COLUNAS = [
-  { chave: "reg", titulo: "REG", largura: 80, mono: true },
+  { chave: "reg", titulo: "Tipo", largura: 80, mono: true },
   { chave: "doc", titulo: "Documento", largura: 120 },
-  { chave: "part", titulo: "Participante" },
+  { chave: "part", titulo: "Cliente" },
   { chave: "valor", titulo: "Valor", largura: 110, numerica: true },
   { chave: "situacao", titulo: "Situação", largura: 100, estado: true }
 ];
 var DOCUMENTOS = [
-  { id: 1, reg: "C100", doc: "NF-e 48.221", part: "COMERCIAL SÃO JOÃO LTDA", valor: "12.480,00", situacao: "Regular", filhos: [{ rotulo: "C170", contagem: 7 }, { rotulo: "C190", contagem: 3 }, { rotulo: "C101", contagem: 0 }, { rotulo: "C110", contagem: 2 }] },
-  { id: 2, reg: "C100", doc: "NF-e 48.222", part: "DISTRIBUIDORA NORTE SA", valor: "8.924,40", situacao: "Regular", filhos: [{ rotulo: "C170", contagem: 4 }, { rotulo: "C190", contagem: 2 }, { rotulo: "C101", contagem: 0 }, { rotulo: "C110", contagem: 0 }] },
-  { id: 3, reg: "C100", doc: "NF-e 48.223", part: "ATACADO CENTRAL EIRELI", valor: "21.049,90", situacao: "Divergente", divergente: true, filhos: [{ rotulo: "C170", contagem: 12 }, { rotulo: "C190", contagem: 5 }, { rotulo: "C101", contagem: 1 }, { rotulo: "C110", contagem: 3 }] },
-  { id: 4, reg: "C100", doc: "NF-e 48.224", part: "MERCADO BOM PREÇO ME", valor: "6.482,20", situacao: "Regular", filhos: [{ rotulo: "C170", contagem: 2 }, { rotulo: "C190", contagem: 1 }, { rotulo: "C101", contagem: 0 }, { rotulo: "C110", contagem: 0 }] },
-  { id: 5, reg: "C100", doc: "NF-e 48.225", part: "LOGÍSTICA SUL LTDA", valor: "34.127,50", situacao: "Regular", filhos: [{ rotulo: "C170", contagem: 9 }, { rotulo: "C190", contagem: 4 }, { rotulo: "C101", contagem: 0 }, { rotulo: "C110", contagem: 1 }] }
+  { id: 1, reg: "PED", doc: "Pedido 48.221", part: "COMERCIAL SÃO JOÃO LTDA", valor: "12.480,00", situacao: "Regular", filhos: [{ rotulo: "Itens", contagem: 7 }, { rotulo: "Pagamentos", contagem: 3 }, { rotulo: "Entregas", contagem: 0 }, { rotulo: "Observações", contagem: 2 }] },
+  { id: 2, reg: "PED", doc: "Pedido 48.222", part: "DISTRIBUIDORA NORTE SA", valor: "8.924,40", situacao: "Regular", filhos: [{ rotulo: "Itens", contagem: 4 }, { rotulo: "Pagamentos", contagem: 2 }, { rotulo: "Entregas", contagem: 0 }, { rotulo: "Observações", contagem: 0 }] },
+  { id: 3, reg: "PED", doc: "Pedido 48.223", part: "ATACADO CENTRAL EIRELI", valor: "21.049,90", situacao: "Divergente", divergente: true, filhos: [{ rotulo: "Itens", contagem: 12 }, { rotulo: "Pagamentos", contagem: 5 }, { rotulo: "Entregas", contagem: 1 }, { rotulo: "Observações", contagem: 3 }] },
+  { id: 4, reg: "PED", doc: "Pedido 48.224", part: "MERCADO BOM PREÇO ME", valor: "6.482,20", situacao: "Regular", filhos: [{ rotulo: "Itens", contagem: 2 }, { rotulo: "Pagamentos", contagem: 1 }, { rotulo: "Entregas", contagem: 0 }, { rotulo: "Observações", contagem: 0 }] },
+  { id: 5, reg: "PED", doc: "Pedido 48.225", part: "LOGÍSTICA SUL LTDA", valor: "34.127,50", situacao: "Regular", filhos: [{ rotulo: "Itens", contagem: 9 }, { rotulo: "Pagamentos", contagem: 4 }, { rotulo: "Entregas", contagem: 0 }, { rotulo: "Observações", contagem: 1 }] }
 ];
 var ABAS = [
-  { rotulo: "Escrituração", busca: "Buscar em C100" },
-  { rotulo: "Cadastro 0150", busca: "Buscar participante" },
-  { rotulo: "Apuração", informacao: "competência fechada · 31/03" }
+  { rotulo: "Pedidos", busca: "Buscar em pedidos" },
+  { rotulo: "Clientes", busca: "Buscar cliente" },
+  { rotulo: "Resumo", informacao: "mês fechado · 31/03" }
 ];
-function TelaEscrituracao() {
+function TelaTrabalho() {
   const [aba, setAba] = React26.useState(0);
   const [linha, setLinha] = React26.useState(2);
   const [planilha, setPlanilha] = React26.useState(0);
@@ -344,8 +344,8 @@ function TelaEscrituracao() {
       barra: /* @__PURE__ */ React26.createElement(
         BarraTitulo,
         {
-          app: "SPED Tables",
-          contexto: aba === 2 ? "Apuração — março/2026" : "EFD-ICMS 03-2026.txt",
+          app: "Conferência",
+          contexto: aba === 2 ? "Resumo — março/2026" : "pedidos-03-2026.csv",
           busca: atual.busca,
           informacao: atual.informacao
         }
@@ -357,8 +357,8 @@ function TelaEscrituracao() {
         FaixaNivel,
         {
           niveis: [
-            { rotulo: "nível 1 · bloco", itens: [{ rotulo: "0" }, { rotulo: "C", ativo: true }, { rotulo: "D" }, { rotulo: "E" }, { rotulo: "G" }, { rotulo: "H" }, { rotulo: "K" }, { rotulo: "9" }] },
-            { rotulo: "nível 2 · registro", itens: [{ rotulo: "C001" }, { rotulo: "C100", ativo: true }, { rotulo: "C500" }, { rotulo: "C800" }, { rotulo: "C990" }] },
+            { rotulo: "nível 1 · área", itens: [{ rotulo: "Cadastros" }, { rotulo: "Vendas", ativo: true }, { rotulo: "Compras" }, { rotulo: "Estoque" }, { rotulo: "Financeiro" }] },
+            { rotulo: "nível 2 · tipo", itens: [{ rotulo: "Orçamentos" }, { rotulo: "Pedidos", ativo: true }, { rotulo: "Devoluções" }, { rotulo: "Trocas" }] },
             { rotulo: "nível 3 · visão", itens: [{ rotulo: "Documentos", ativo: true }, { rotulo: "Itens consolidados" }, { rotulo: "Divergências" }] }
           ]
         }
@@ -376,7 +376,7 @@ function TelaEscrituracao() {
         {
           estado: divergencias ? `${divergencias} ${divergencias === 1 ? "documento" : "documentos"} com divergência` : "Documento conferido",
           situacao: divergencias ? "erro" : "ok",
-          contagem: `${doc.reg} ${doc.doc} · ${doc.filhos[planilha].contagem} ${doc.filhos[planilha].contagem === 1 ? "item" : "itens"}`,
+          contagem: `${doc.doc} · ${doc.filhos[planilha].contagem} ${doc.filhos[planilha].contagem === 1 ? "item" : "itens"}`,
           versao: "2.4.1"
         }
       )
@@ -392,9 +392,9 @@ function TelaEscrituracao() {
 // src/telas/TelaSemArquivo.tsx
 import * as React27 from "react";
 var COLUNAS2 = [
-  { chave: "reg", titulo: "REG", largura: 80, mono: true },
+  { chave: "reg", titulo: "Tipo", largura: 80, mono: true },
   { chave: "doc", titulo: "Documento", largura: 120 },
-  { chave: "part", titulo: "Participante" },
+  { chave: "part", titulo: "Cliente" },
   { chave: "valor", titulo: "Valor", largura: 110, numerica: true },
   { chave: "situacao", titulo: "Situação", largura: 100 }
 ];
@@ -403,8 +403,8 @@ function TelaSemArquivo({ aoCarregar }) {
     Janela,
     {
       altura: 420,
-      barra: /* @__PURE__ */ React27.createElement(BarraTitulo, { app: "SPED Tables", contexto: "nenhum arquivo" }),
-      abas: /* @__PURE__ */ React27.createElement(FaixaAbas, { abas: ["Escrituração"], ativa: 0, aoAdicionar: () => {
+      barra: /* @__PURE__ */ React27.createElement(BarraTitulo, { app: "Conferência", contexto: "nenhum arquivo" }),
+      abas: /* @__PURE__ */ React27.createElement(FaixaAbas, { abas: ["Pedidos"], ativa: 0, aoAdicionar: () => {
       } }),
       acoes: /* @__PURE__ */ React27.createElement(BarraAcoes, null, /* @__PURE__ */ React27.createElement(Botao, { disabled: true }, "Conferir"), /* @__PURE__ */ React27.createElement(Botao, { disabled: true }, "Agrupar"), /* @__PURE__ */ React27.createElement(Botao, { disabled: true }, "Exportar CSV")),
       acao: /* @__PURE__ */ React27.createElement(
@@ -446,7 +446,7 @@ export {
   Rotulo,
   Selecao,
   Tabela,
-  TelaEscrituracao,
+  TelaTrabalho,
   TelaSemArquivo,
   cx
 };

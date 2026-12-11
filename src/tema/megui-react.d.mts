@@ -33,7 +33,7 @@ export interface DivisorProps extends React$1.HTMLAttributes<HTMLDivElement> {
 	/** Usa border_2 em vez de border — para contorno de widget, não grade. */
 	forte?: boolean;
 }
-/** Linha de 1px. Em MegUI a separação é sempre linha, nunca sombra. */
+/** Linha de 1px, para separar dentro de um cartão, de uma faixa ou de uma barra de ações. */
 export declare function Divisor({ vertical, margem, forte, className, style, ...resto }: DivisorProps): React$1.JSX.Element;
 export interface BotaoJanelaProps extends Omit<React$1.ButtonHTMLAttributes<HTMLButtonElement>, "title"> {
 	/** Nome acessível. Obrigatório: é a única peça sem rótulo visível. */
@@ -76,12 +76,12 @@ export interface OpcaoProps extends Omit<React$1.InputHTMLAttributes<HTMLInputEl
 	marcada?: boolean;
 	children?: React$1.ReactNode;
 }
-/** Botão de opção. Única peça redonda do sistema — a forma carrega a semântica de escolha única. */
+/** Botão de opção. O indicador redondo carrega a semântica de escolha única. */
 export declare function Opcao({ marcada, disabled, onChange, className, style, children, ...resto }: OpcaoProps): React$1.JSX.Element;
 export interface GrupoProps extends React$1.FieldsetHTMLAttributes<HTMLFieldSetElement> {
 	titulo?: string;
 }
-/** Agrupador com título embutido na borda. Use no lugar de card com sombra. */
+/** Cartão de agrupamento: fundo de painel, cantos de 12px, sombra elevada e o título dentro, em cima. */
 export declare function Grupo({ titulo, className, children, ...resto }: GrupoProps): React$1.JSX.Element;
 export interface ColunaTabela {
 	chave: string;
@@ -135,7 +135,7 @@ export interface FaixaNivelProps extends React$1.HTMLAttributes<HTMLDivElement> 
 	niveis?: NivelFaixa[];
 	aoEscolher?: (nivel: string, item: string) => void;
 }
-/** Faixas de nível do layout, acima da grade (modelo PVA do SPED). Módulo opcional. */
+/** Faixas de nível do layout, acima da grade. Módulo opcional. */
 export declare function FaixaNivel({ niveis, aoEscolher, className, ...resto }: FaixaNivelProps): React$1.JSX.Element;
 export interface AbasPlanilhaProps extends React$1.HTMLAttributes<HTMLDivElement> {
 	/** Os FILHOS da linha selecionada, com a contagem de cada um. */
@@ -159,7 +159,7 @@ export interface JanelaProps extends React$1.HTMLAttributes<HTMLDivElement> {
 	acoes?: React$1.ReactNode;
 	/** Rodape — só informação. */
 	rodape?: React$1.ReactNode;
-	/** AcaoPrimaria. Quando presente, reserva 64px no fim do conteúdo rolável. */
+	/** AcaoPrimaria. Quando presente, reserva 88px no fim do conteúdo rolável. */
 	acao?: React$1.ReactNode;
 	/** Altura da janela; 'tela' ocupa a viewport inteira (app desktop, Tauri). */
 	altura?: number | string | "tela";
@@ -183,7 +183,7 @@ export interface BarraTituloProps extends React$1.HTMLAttributes<HTMLDivElement>
 	aoMaximizar?: () => void;
 	aoFechar?: () => void;
 }
-/** Barra de título de 32px. O título da tela vive aqui e em nenhum outro lugar (lei 1). */
+/** Barra de título de 44px. O título da tela vive aqui e em nenhum outro lugar (lei 1). */
 export declare function BarraTitulo({ app, contexto, busca, informacao, retrato, aoAbrirMenu, aoBuscar, controles, aoMinimizar, aoMaximizar, aoFechar, className, ...resto }: BarraTituloProps): React$1.JSX.Element;
 export interface FaixaAbasProps extends React$1.HTMLAttributes<HTMLDivElement> {
 	/** Contextos abertos em paralelo — nunca etapas de um fluxo. */
@@ -195,7 +195,7 @@ export interface FaixaAbasProps extends React$1.HTMLAttributes<HTMLDivElement> {
 	aoFechar?: (indice: number) => void;
 	aoAdicionar?: () => void;
 }
-/** Faixa de abas de 32px, no modelo de navegador. O fechar fica sempre à direita. */
+/** Faixa de abas de 44px, no modelo de navegador. O fechar fica sempre à direita. */
 export declare function FaixaAbas({ abas, ativa, aoTrocar, aoFechar, aoAdicionar, className, ...resto }: FaixaAbasProps): React$1.JSX.Element;
 export interface BuscaModularProps extends Omit<React$1.HTMLAttributes<HTMLDivElement>, "onChange"> {
 	placeholder?: string;
@@ -223,8 +223,8 @@ export interface AcaoPrimariaProps extends React$1.ButtonHTMLAttributes<HTMLButt
 	retrato?: boolean;
 }
 /**
- * Ação primária flutuante: o único elemento com acento na tela (lei 3). Quadrada em 4px,
- * contorno de 1px em vez de sombra, sempre com rótulo. Exige pai com position: relative.
+ * Ação primária flutuante: o único elemento com acento na tela (lei 3). Pílula com brilho
+ * embaixo e fio de luz em cima, sempre com rótulo. Exige pai com position: relative.
  */
 export declare function AcaoPrimaria({ icone, retrato, className, children, ...resto }: AcaoPrimariaProps): React$1.JSX.Element;
 export type ItemMenu = "-" | string | {
@@ -246,7 +246,7 @@ export interface RodapeProps extends React$1.HTMLAttributes<HTMLDivElement> {
 	contagem?: string;
 	versao?: string;
 }
-/** Rodapé de 24px. Só informação — nunca recebe ação (lei 6). O ponto de cor sempre acompanha texto. */
+/** Rodapé de 28px. Só informação — nunca recebe ação (lei 6). O ponto de cor sempre acompanha texto. */
 export declare function Rodape({ estado, situacao, contagem, versao, className, ...resto }: RodapeProps): React$1.JSX.Element;
 export interface ProgressoProps extends React$1.HTMLAttributes<HTMLDivElement> {
 	/** 0 a 100. */
@@ -276,10 +276,10 @@ export interface DialogoProps extends React$1.HTMLAttributes<HTMLDivElement> {
 /** Caixa de diálogo. Título na faixa, como na janela. */
 export declare function Dialogo({ titulo, acoes, aoFechar, largura, className, style, children, ...resto }: DialogoProps): React$1.JSX.Element;
 /**
- * Tela de trabalho do SPED Tables: faixa de abas, módulo de tabela
+ * Tela de trabalho de referência: faixa de abas, módulo de tabela
  * hierárquica, ações no corpo e ação primária flutuante.
  */
-export declare function TelaEscrituracao(): React$1.JSX.Element;
+export declare function TelaTrabalho(): React$1.JSX.Element;
 /**
  * Conteúdo não alimentado — o padrão que substitui a "tela vazia" (lei 9).
  * A grade existe com seus cabeçalhos, a faixa de ações continua lá, a ação
