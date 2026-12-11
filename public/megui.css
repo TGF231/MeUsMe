@@ -176,8 +176,8 @@
   --megui-raio-cartao: 12px;
   --megui-raio-pilula: 999px;
   --megui-brilho: rgba(125, 14, 14, 0.55);
-  --megui-brilho-acao: 0 14px 34px -10px var(--megui-brilho), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  --megui-brilho-acao-hover: 0 18px 40px -10px var(--megui-brilho), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --megui-brilho-acao: 0 8px 12px -2px var(--megui-brilho), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --megui-brilho-acao-hover: 0 12px 18px -2px var(--megui-brilho), inset 0 1px 0 rgba(255, 255, 255, 0.22);
   --megui-subida: -2px;
   --megui-subida-cartao: -3px;
   --megui-normal-linha: 32px;
