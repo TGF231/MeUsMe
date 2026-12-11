@@ -5,6 +5,17 @@
  */
 export const NOVIDADES: { versao: string; itens: string[] }[] = [
   {
+    versao: '0.9.17',
+    itens: [
+      'Notas: uma aba nova. Comece uma captura com “nota” ou “anotação”, ou toque em “Guardar como nota” em Para organizar.',
+      'Nota com título, lista, negrito e caixinhas; botões Tópicos e Ata. Vira tarefa, lembrete ou projeto (as caixinhas viram passos), ou vai para as arquivadas.',
+      'Nota de voz e, no Android, o atalho “Nota por voz” ao segurar o ícone do app.',
+      'Notificações do banco: mais bancos e formatos; compra aguardando confirmação fica em espera. Em Bancos, as últimas lidas e como cada uma foi entendida.',
+      'Finanças mostra quanto está guardado em cada cofrinho.',
+      'Botões em pílula, que encolhem um pouco ao toque; menus e janelas entram com uma animação curta (sem ela se o sistema pedir menos movimento).',
+    ],
+  },
+  {
     versao: '0.9.16',
     itens: [
       'O ✕ das janelas ganhou folga na faixa do título e fica alinhado ao botão de ditado.',
