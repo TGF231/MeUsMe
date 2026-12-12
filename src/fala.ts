@@ -16,6 +16,8 @@ export const limparTranscricao = (texto: string) =>
     .replace(/\[[^\]]*\]|\([^)]*\)|\*[^*]*\*/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
+    // O ponto final que o Whisper põe na frase não entra no título.
+    .replace(/\.$/, '')
 
 /** Amostras em ponto flutuante (−1 a 1) para WAV PCM s16 mono. */
 export function wavDePcm(amostras: Float32Array, taxa: number): Uint8Array {
