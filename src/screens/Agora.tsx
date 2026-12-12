@@ -512,7 +512,7 @@ function ASeguir({ atual, energia, contexto }: Readonly<{ atual: string | undefi
         )}
       </div>
       <div className="cartao compacto">
-        <h2 className="rotulo">Em espera</h2>
+        <h2 className="rotulo">Para revisar</h2>
         {s.capturas.length === 0 ? (
           <p className="motivo">Nada esperando para organizar.</p>
         ) : (
@@ -761,7 +761,7 @@ export function Agora() {
           </div>
           {guardada && (
             <p className="motivo" role="status">
-              <Simbolo c="✓" />“{guardada}” guardada {projeto ? `em ${projeto.titulo}` : 'em espera'}. Pode voltar ao passo.
+              <Simbolo c="✓" />“{guardada}” guardada {projeto ? `em ${projeto.titulo}` : 'nas ideias'}. Pode voltar ao passo.
             </p>
           )}
         </form>
@@ -839,7 +839,7 @@ export function Agora() {
               </p>
             ) : (
               <>
-                <p>Nada na fila. Anote o que estiver na cabeça; organizar fica para depois, em <b>Em espera</b>.</p>
+                <p>Nada na fila. Anote o que estiver na cabeça; o app guarda no lugar certo e o que for palpite aparece em <b>Revisar</b>.</p>
                 <div>
                   <Botao variante="acento" onClick={() => window.dispatchEvent(new Event('meusme:capturar'))}>
                     Capturar
@@ -957,7 +957,7 @@ export function Agora() {
 }
 
 /**
- * Planejar o dia, ao lado do Próximo passo no menu de Em ação: o que pede decisão hoje, o que reagendar, montar e
+ * Planejar o dia (Tudo → Planejar o dia): o que pede decisão hoje, o que reagendar, montar e
  * refazer o dia, e a revisão da semana quando for o dia dela. Cada bloco é um cartão, como nas outras telas.
  */
 export function Planejar() {

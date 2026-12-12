@@ -120,6 +120,8 @@ export interface OpcoesAviso {
   destaque?: string
   /** Um botão no aviso, como Desfazer. Tocar fecha o aviso. */
   acao?: { rotulo: string; fazer: () => void }
+  /** O que Ctrl+Z faz neste aviso, quando a ação não é Desfazer (o Trocar da captura). */
+  desfazer?: () => void
 }
 
 export const AVISO_MS = 12_000

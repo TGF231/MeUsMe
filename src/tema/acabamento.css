@@ -64,7 +64,7 @@ button {
     background var(--mov),
     box-shadow var(--mov);
 }
-button:not(.discreto, .ativo, .opcao, .cartao, .pontos, .mg-botao, .mg-interruptor, .mg-acao-primaria, .fab):not(.abas *, .menu-aba > *, .sub-abas > *, .dias > *, .lista-fila *, .mg-barra-titulo *, .mg-faixa-abas *) {
+button:not(.discreto, .ativo, .opcao, .cartao, .pontos, .mg-botao, .mg-interruptor, .mg-acao-primaria, .fab):not(.abas *, .menu-aba > *, .sub-abas > *, .dias > *, .lista-fila *, .hoje-linha *, .tudo-lista *, .mg-barra-titulo *, .mg-faixa-abas *) {
   background: var(--superficie);
   box-shadow: var(--sombra-botao);
 }
@@ -88,7 +88,7 @@ button:not(.discreto, .ativo, .opcao, .cartao, .pontos, .mg-botao, .mg-interrupt
 }
 
 @media (hover: hover) {
-  button:not(:disabled, .discreto, .opcao, .cartao, .pontos, .mg-botao, .mg-interruptor, .mg-acao-primaria):not(.abas *, .menu-aba > *, .sub-abas > *, .dias > *, .lista-fila *, .mg-barra-titulo *, .mg-faixa-abas *):hover {
+  button:not(:disabled, .discreto, .opcao, .cartao, .pontos, .mg-botao, .mg-interruptor, .mg-acao-primaria):not(.abas *, .menu-aba > *, .sub-abas > *, .dias > *, .lista-fila *, .hoje-linha *, .tudo-lista *, .mg-barra-titulo *, .mg-faixa-abas *):hover {
     transform: translateY(var(--megui-subida));
     border-color: var(--borda-2);
   }

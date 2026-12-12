@@ -4,12 +4,14 @@ import { useAvisos, useConfig } from '../stores/config'
 import { sugerirCategoria, useFinancas } from '../stores/financas'
 import { useMotor } from '../stores/motor'
 import { useNotas } from '../stores/notas'
-import { lerNota } from '../notas'
+import { comMaiuscula, lerNota } from '../notas'
+import { useNavegacao } from '../navegacao'
 import { dataISO, hora, reais } from '../util'
 import { carregarRede } from './carregar'
-import { decidir, type Decisao, type MotorRede, type Origem } from './interpretar'
+import { trocarSe } from './trocar'
+import { decidir, semFila, type Decisao, type MotorRede, type Origem } from './interpretar'
 import { comCamadaPessoal, memoriaDe } from './pessoal'
-import type { Interpretacao } from './regras'
+import type { Classe, Interpretacao } from './regras'
 
 const DURACAO_COMPROMISSO = 60 * 60_000
 const DIA = 86_400_000
@@ -24,20 +26,21 @@ export function quandoPorExtenso(t: number, agora = Date.now()) {
   return `${nome} às ${hora(t)}`
 }
 
-/** Cria o item e devolve a função que o apaga; null se não houver como criar. */
-function criar(r: Interpretacao): (() => void) | null {
+/** Cria o item e devolve a função que o apaga; null se não houver como criar. `revisar` marca a tarefa feita por palpite. */
+function criar(r: Interpretacao, revisar?: { sugestao?: Classe }): Criado | null {
   if (r.classe === 'compromisso' && r.quando) {
     const agenda = useAgenda.getState()
     const id = agenda.criarEvento({ titulo: r.titulo, inicio: r.quando, fim: r.fim ?? r.quando + DURACAO_COMPROMISSO, origem: 'local' })
-    return () => useAgenda.getState().removerEvento(id)
+    return { desfazer: () => useAgenda.getState().removerEvento(id), existe: () => useAgenda.getState().eventos.some((e) => e.id === id) }
   }
   if (r.classe === 'lembrete' && r.quando) {
     const id = useAgenda.getState().criarLembrete({ texto: r.titulo, quando: r.quando, repetir: r.repetir ?? 'nunca' })
-    return () => useAgenda.getState().removerLembrete(id)
+    return { desfazer: () => useAgenda.getState().removerLembrete(id), existe: () => useAgenda.getState().lembretes.some((l) => l.id === id) }
   }
   if (r.classe === 'passo') {
     const id = useStore.getState().criarPasso(r.projeto?.id ?? null, r.titulo, ENERGIA_MEDIA)
-    return () => useStore.getState().removerPasso(id)
+    if (revisar) useStore.getState().atualizarPasso(id, { revisar })
+    return { desfazer: () => useStore.getState().removerPasso(id), existe: () => useStore.getState().passos.some((p) => p.id === id) }
   }
   const f = useFinancas.getState()
   if ((r.classe === 'despesa' || r.classe === 'receita') && r.valor && f.contas[0]) {
@@ -48,9 +51,15 @@ function criar(r: Interpretacao): (() => void) | null {
       data: r.data ?? dataISO(),
       categoriaId: r.valor < 0 ? sugerirCategoria(r.titulo, f.transacoes, f.categorias, f.regras) : null,
     })
-    return () => useFinancas.getState().removerTransacao(id)
+    return { desfazer: () => useFinancas.getState().removerTransacao(id), existe: () => useFinancas.getState().transacoes.some((t) => t.id === id) }
   }
   return null
+}
+
+/** O que foi criado: como apagar e como saber se ainda existe (para o Trocar não agir duas vezes). */
+interface Criado {
+  desfazer: () => void
+  existe: () => boolean
 }
 
 const REPETE = { diario: 'todo dia', semanal: 'toda semana', mensal: 'todo mês' }
@@ -101,13 +110,40 @@ const SUGESTOES: Record<string, string> = {
 /** O que o app faria com o texto, numa linha, sem criar nada (o "Experimente" do tutorial). */
 export function descrever(d: Decisao): string {
   if ('criar' in d) return aviso(d.criar, d.origem).join(' · ')
-  return d.sugestao ? `Fica em espera, com "parece ${SUGESTOES[d.sugestao]}" na frente` : 'Fica em espera'
+  return d.sugestao ? `Vira tarefa por palpite (parece ${SUGESTOES[d.sugestao]}), com Trocar no aviso` : 'Vira tarefa por palpite, com Trocar no aviso'
 }
 
 /**
- * Passa o texto pelo motor (docs/MOTOR.md). Se uma regra, a sua correção anterior ou a rede
- * liberada decide, cria o item e avisa com Desfazer, que apaga o item e devolve o texto para a
- * Caixa. Senão, guarda na Caixa com a sugestão.
+ * Trocar (captura sem fila): apaga o que o app criou, devolve o texto à Caixa com a sugestão e abre as escolhas de
+ * tipo por cima da tela atual (src/components/Trocar.tsx).
+ */
+export function trocarItem(texto: string, sugestao: Classe | undefined, criado: Criado) {
+  trocarSe({
+    ...criado,
+    capturar: () => {
+      useStore.getState().capturar(texto, sugestao)
+      return useStore.getState().capturas[0]?.id
+    },
+    abrir: (id) => useNavegacao.getState().trocar(id),
+  })
+}
+
+/** Cria o que o motor decidiu ou, sem decisão, uma tarefa por palpite. Nunca deixa o texto numa fila. */
+function criarSemFila(t: string, d: Decisao) {
+  const { criar: r, origem, sugestao } = semFila(d, t)
+  if (origem !== 'palpite') {
+    const criado = criar(r)
+    if (criado) return { r, origem, criado, sugestao: r.classe as Classe | undefined }
+  }
+  // Palpite, ou um tipo que não deu para criar (gasto sem conta): tarefa marcada para revisar.
+  const tarefa: Interpretacao = { classe: 'passo', titulo: comMaiuscula(t), motivo: '' }
+  const marca = origem === 'palpite' ? sugestao : r.classe
+  return { r: tarefa, origem: 'palpite' as const, criado: criar(tarefa, { sugestao: marca })!, sugestao: marca }
+}
+
+/**
+ * Passa o texto pelo motor (docs/MOTOR.md) e cria o item na hora: o que o motor decide, ou uma tarefa por palpite.
+ * O aviso traz Trocar, que corrige o tipo ali mesmo, sem ir a outra tela.
  */
 export async function organizar(texto: string, falado = false) {
   const t = texto.trim()
@@ -118,46 +154,30 @@ export async function organizar(texto: string, falado = false) {
     const id = useNotas.getState().criar(nota, { origem: falado ? 'ditado' : 'texto' })
     return useAvisos.getState().mostrar('Nota guardada', nota.length > 80 ? `${nota.slice(0, 80)}…` : nota, {
       acao: {
-        rotulo: 'Desfazer',
-        fazer: () => {
-          useNotas.getState().remover(id)
-          useStore.getState().capturar(t)
-        },
+        rotulo: 'Trocar',
+        fazer: () => trocarItem(t, undefined, { desfazer: () => useNotas.getState().remover(id), existe: () => useNotas.getState().notas.some((n) => n.id === id) }),
       },
+      desfazer: () => useNotas.getState().remover(id),
     })
   }
-  const d = decidirAgora(t, await carregarRede())
-  if ('caixa' in d) return useStore.getState().capturar(t, d.sugestao)
-
-  const desfazer = criar(d.criar)
-  if (!desfazer) return useStore.getState().capturar(t, d.criar.classe)
-  const [titulo, corpo] = aviso(d.criar, d.origem)
+  const { r, origem, criado, sugestao } = criarSemFila(t, decidirAgora(t, await carregarRede()))
+  const [titulo, corpo] = origem === 'palpite' ? [`Tarefa: ${r.titulo}`, 'Palpite do app · Trocar, se for outra coisa'] : aviso(r, origem)
   useAvisos.getState().mostrar(titulo, corpo, {
-    destaque: d.origem === 'regra' ? d.criar.motivo : undefined,
-    acao: {
-      rotulo: 'Desfazer',
-      // Sem sugestão: se foi desfeito, o tipo estava errado.
-      fazer: () => {
-        desfazer()
-        useStore.getState().capturar(t)
-      },
-    },
+    destaque: origem === 'regra' ? r.motivo : undefined,
+    acao: { rotulo: 'Trocar', fazer: () => trocarItem(t, sugestao, criado) },
+    // Ctrl+Z desfaz de vez, sem abrir as escolhas.
+    desfazer: criado.desfazer,
   })
 }
 /**
- * Várias capturas de uma vez (V04, texto colado): cada uma vai para a Caixa com a sugestão do motor na frente,
- * sem criar nada sozinho, porque numa colagem longa um engano viraria vários. Um Desfazer tira todas.
+ * Várias capturas de uma vez (V04, texto colado): cada uma é criada como o motor decidir, ou como tarefa por palpite,
+ * sem fila. Um Desfazer tira todas.
  */
 export async function guardarVarios(itens: string[]) {
   const base = await carregarRede()
-  const antes = new Set(useStore.getState().capturas.map((c) => c.id))
-  // capturar põe no topo: de trás para frente, a Caixa fica na ordem do texto.
-  for (const t of [...itens].reverse()) {
-    const d = decidirAgora(t, base)
-    useStore.getState().capturar(t, 'caixa' in d ? d.sugestao : d.criar.classe)
-  }
-  const novas = new Set(useStore.getState().capturas.filter((c) => !antes.has(c.id)).map((c) => c.id))
-  useAvisos.getState().mostrar(`${novas.size} itens em espera`, 'Cada um com a sugestão do app na frente, para você confirmar.', {
-    acao: { rotulo: 'Desfazer', fazer: () => useStore.setState((s) => ({ capturas: s.capturas.filter((c) => !novas.has(c.id)) })) },
+  const feitos = itens.map((t) => criarSemFila(t, decidirAgora(t, base)))
+  const palpites = feitos.filter((f) => f.origem === 'palpite').length
+  useAvisos.getState().mostrar(`${feitos.length} itens guardados`, palpites ? `${palpites} por palpite: aparecem em Revisar.` : 'Cada um no lugar certo.', {
+    acao: { rotulo: 'Desfazer', fazer: () => feitos.forEach((f) => f.criado.desfazer()) },
   })
 }

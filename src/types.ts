@@ -73,6 +73,8 @@ export interface Passo {
   repetir?: 'diario' | 'semanal' | 'mensal'
   /** Id do passo concluído que gerou esta repetição (para "Não terminei" desfazer as duas coisas). */
   repeteDe?: string
+  /** Criado por palpite do app, sem certeza do tipo: aparece em Revisar até ser trocado ou confirmado. */
+  revisar?: { sugestao?: string }
   /** Contexto curto junto do passo (V10): link, endereço, o que não esquecer. Só texto; anexos esperam o IndexedDB. */
   nota?: string
   /** Onde o passo se resolve. Sem lugar, vale nos dois. */

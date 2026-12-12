@@ -8,12 +8,12 @@ const TELAS = [
   {
     titulo: 'Uma coisa de cada vez.',
     texto:
-      'Em ação mostra só o próximo passo, escolhido pela sua energia e pelo que está mais perto de acabar. Você não precisa decidir entre vinte coisas: só se começa esta.',
+      'Hoje mostra o seu dia numa tela só: compromissos, lembretes e as tarefas já encaixadas nos horários livres. Tocar numa tarefa abre o foco nela, um passo por vez.',
   },
   {
     titulo: 'Tire da cabeça.',
     texto:
-      'Ideia, tarefa, gasto, compromisso: toque em + e escreva. Organizar fica para depois: tudo fica em espera até você decidir. O que só precisa ficar anotado, comece com “nota” e vai para Notas. O que está guardado aqui não precisa ficar ocupando a sua memória.',
+      'Ideia, tarefa, gasto, compromisso: toque em + e escreva. O app guarda na hora no lugar certo; se errar, toque em Trocar no aviso. O que só precisa ficar anotado, comece com “nota” e vai para Notas. O que está guardado aqui não precisa ficar ocupando a sua memória.',
   },
   {
     titulo: 'Linha de chegada.',

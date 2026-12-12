@@ -2,15 +2,14 @@ import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { useEffect, useRef, useState } from 'react'
 import { comMaiuscula, lerNota } from '../notas'
-import { useStore } from '../store'
+import { organizar } from '../motor/executar'
 import { useConfig } from '../stores/config'
 import { useNotas } from '../stores/notas'
 
 /** Janela de captura rápida do app Windows, aberta pelo atalho global. */
 export function JanelaCaptura() {
-  const capturar = useStore((s) => s.capturar)
   const [texto, setTexto] = useState('')
-  // O que confirmar: a captura ficou em espera ou virou nota.
+  // O que confirmar: a captura foi guardada ou virou nota.
   const [guardado, setGuardado] = useState<string | null>(null)
   // "Nova nota" no menu da bandeja: o que for escrito vira nota, sem precisar começar com "nota".
   const [paraNota, setParaNota] = useState(false)
@@ -42,8 +41,8 @@ export function JanelaCaptura() {
           useNotas.getState().criar(nota)
           setGuardado('Virou nota.')
         } else {
-          capturar(texto.trim())
-          setGuardado('Ficou em espera.')
+          void organizar(texto.trim())
+          setGuardado('Guardado.')
         }
         setTexto('')
         setTimeout(fechar, 450)

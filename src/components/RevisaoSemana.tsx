@@ -57,7 +57,7 @@ export function RevisaoSemana({ agora, onFechar }: { agora: number; onFechar: ()
       )}
 
       <div className="etapa">
-        <h3 className="rotulo">1. Em espera</h3>
+        <h3 className="rotulo">1. Para revisar</h3>
         {s.capturas.length === 0 ? (
           <p>Vazia.</p>
         ) : (
@@ -65,7 +65,7 @@ export function RevisaoSemana({ agora, onFechar }: { agora: number; onFechar: ()
             <span>
               {s.capturas.length} {s.capturas.length === 1 ? 'coisa esperando' : 'coisas esperando'} para virar passo, compromisso ou ideia.
             </span>
-            <button onClick={() => ir('caixa')}>Abrir Em espera</button>
+            <button onClick={() => ir('caixa')}>Abrir Revisar</button>
           </div>
         )}
       </div>
@@ -73,7 +73,7 @@ export function RevisaoSemana({ agora, onFechar }: { agora: number; onFechar: ()
       <div className="etapa">
         <h3 className="rotulo">2. Um projeto para a semana</h3>
         {ativos.length === 0 ? (
-          <p className="motivo">Nenhum projeto ativo. Algo que está em espera pode virar um.</p>
+          <p className="motivo">Nenhum projeto ativo. Algo que está em Revisar pode virar um.</p>
         ) : (
           <div className="chips" role="group" aria-label="Projeto em foco">
             {ativos.map((p) => (
