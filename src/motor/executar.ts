@@ -84,6 +84,8 @@ function aviso(r: Interpretacao, origem: Origem): [string, string] {
   ]
     .filter(Boolean)
     .join(' · ')
+  // Gasto e entrada: o valor já está no detalhe, e o motivo da regra é esse mesmo valor; repetir só alonga a legenda.
+  if (origem === 'regra' && (r.classe === 'despesa' || r.classe === 'receita')) return [titulo, detalhe]
   if (origem === 'regra') return [titulo, `${detalhe} · por causa de ${r.motivo}`]
   if (origem === 'memoria') return [titulo, `${detalhe} · como você organizou da última vez`]
   return [titulo, detalhe]
