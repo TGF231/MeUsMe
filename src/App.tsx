@@ -3,7 +3,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { proximoTamanho } from './acessibilidade'
 import { useAgendador } from './agendador'
-import { useAgora, useJanelaModal } from './hooks'
+import { useJanelaModal } from './hooks'
 import { Icone } from './components/Icone'
 import { Introducao } from './components/Introducao'
 import { LimiteDeErro } from './components/LimiteDeErro'
@@ -19,7 +19,7 @@ import { manterWidget } from './nativo/widget'
 import { manterBackupAutomatico } from './nativo/backupAutomatico'
 import { ehAndroid, ehDesktop, ehNativo } from './nativo/plataforma'
 import { Agora, Planejar } from './screens/Agora'
-import { useAtencoes } from './atencoes'
+import { Hoje } from './screens/Hoje'
 import { useStore } from './store'
 import { useNotas } from './stores/notas'
 import { comMaiuscula } from './notas'
@@ -29,7 +29,7 @@ import { BotaoVoz } from './components/BotaoVoz'
 import { Busca } from './components/Busca'
 import { OQueMudou } from './components/OQueMudou'
 import { novidadesPendentes } from './novidades'
-import { AcaoPrimaria, BarraTitulo, Botao, BotaoInterruptor, Dialogo, FaixaAbas, Janela, Rodape } from './tema/megui-react.mjs'
+import { AcaoPrimaria, BarraTitulo, Botao, Dialogo, FaixaAbas, Janela, Rodape } from './tema/megui-react.mjs'
 import { useJanela } from './janela'
 
 /*
@@ -49,6 +49,7 @@ const carregarTarefas = () => import('./screens/Tarefas')
 const Agenda = lazy(() => carregarAgenda().then((m) => ({ default: m.Agenda })))
 const Ajustes = lazy(() => carregarAjustes().then((m) => ({ default: m.Ajustes })))
 const Caixa = lazy(() => carregarCaixa().then((m) => ({ default: m.Caixa })))
+const Tudo = lazy(() => import('./screens/Tudo').then((m) => ({ default: m.Tudo })))
 const Trocar = lazy(() => import('./components/Trocar').then((m) => ({ default: m.Trocar })))
 const Financas = lazy(() => carregarFinancas().then((m) => ({ default: m.Financas })))
 const Historico = lazy(() => carregarHistorico().then((m) => ({ default: m.Historico })))
@@ -67,9 +68,11 @@ import { useStatusSync, type StatusSync } from './sync/motor'
 
 /** Nome de cada tela, para o título da janela e o anúncio do leitor de tela. */
 const NOMES: Record<Aba, string> = {
-  agora: 'Em ação',
+  hoje: 'Hoje',
+  tudo: 'Tudo',
+  agora: 'Foco',
   planejar: 'Planejar o dia',
-  caixa: 'Para organizar',
+  caixa: 'Revisar',
   financas: 'Finanças',
   agenda: 'Agenda',
   projetos: 'Projetos',
@@ -80,58 +83,13 @@ const NOMES: Record<Aba, string> = {
   ajustes: 'Ajustes',
 }
 
-// Quatro abas: o que está em ação, o que espera ser organizado, as notas e o dinheiro, que tem subabas e ajustes próprios.
-const ABAS: { id: 'agora' | 'caixa' | 'notas' | 'financas'; nome: string }[] = [
-  { id: 'agora', nome: 'Em ação' },
-  { id: 'caixa', nome: 'Em espera' },
+// Quatro abas (docs/superpowers/specs/2026-12-12-celular-hoje-design.md): o dia de relance, as notas, o dinheiro e o resto.
+const ABAS: { id: 'hoje' | 'notas' | 'financas' | 'tudo'; nome: string }[] = [
+  { id: 'hoje', nome: 'Hoje' },
   { id: 'notas', nome: 'Notas' },
-  { id: 'financas', nome: 'Finanças' },
+  { id: 'financas', nome: 'Dinheiro' },
+  { id: 'tudo', nome: 'Tudo' },
 ]
-
-/** As telas de dentro de cada aba, na ordem do menu da própria aba. */
-const VISTAS: Partial<Record<Aba, { id: Aba; nome: string }[]>> = {
-  agora: [
-    { id: 'agora', nome: 'Próximo passo' },
-    { id: 'planejar', nome: 'Planejar' },
-    { id: 'agenda', nome: 'Agenda' },
-    { id: 'historico', nome: 'Histórico' },
-  ],
-  caixa: [
-    { id: 'caixa', nome: 'Para organizar' },
-    { id: 'tarefas', nome: 'Tarefas' },
-    { id: 'rotinas', nome: 'Rotinas' },
-    { id: 'projetos', nome: 'Projetos' },
-  ],
-}
-
-/**
- * Menu de dentro da aba (Em ação: Planejar, Agenda e Histórico; Em espera: Tarefas, Rotinas e Projetos). Some quando as outras telas da aba estão
- * desligadas em Ajustes.
- */
-function MenuDaAba({ aba, desligados, contagem }: Readonly<{ aba: Aba; desligados: Aba[]; contagem: number }>) {
-  const ir = useNavegacao((s) => s.ir)
-  // Quantas coisas de Planejar pedem decisão: aparece no menu, sem precisar abrir.
-  const atencoes = useAtencoes(useAgora(60_000))
-  const vistas = (VISTAS[ABA_DA_TELA[aba]] ?? []).filter((v) => !desligados.includes(v.id))
-  if (vistas.length < 2) return null
-  return (
-    <nav className="menu-aba" aria-label={`Telas de ${ABAS.find((a) => a.id === ABA_DA_TELA[aba])?.nome ?? ''}`}>
-      {vistas.map((v) => (
-        // Leva a outra tela: o leitor ouve "página atual", não "botão pressionado".
-        <BotaoInterruptor
-          key={v.id}
-          ligado={v.id === aba}
-          aria-pressed={undefined}
-          aria-current={v.id === aba ? 'page' : undefined}
-          onClick={() => ir(v.id)}
-        >
-          {/* Espaços que não quebram: o número fica na linha da última palavra, e não sozinho embaixo. */}
-          {v.id === 'caixa' && contagem > 0 ? `${v.nome} · ${contagem}` : v.id === 'planejar' && atencoes > 0 ? `${v.nome} · ${atencoes}` : v.nome}
-        </BotaoInterruptor>
-      ))}
-    </nav>
-  )
-}
 
 /** Links de entrada já tratados: o mesmo compartilhamento não entra duas vezes na Caixa. */
 const recebidas = new Set<string>()
@@ -342,7 +300,8 @@ export default function App() {
   useEffect(() => {
     if (introducaoVista && !novidades && useConfig.getState().versaoVista !== __VERSAO__) useConfig.getState().ajustar({ versaoVista: __VERSAO__ })
   }, [introducaoVista, novidades])
-  const naCaixa = useStore((s) => s.capturas.length)
+  // O que o app guardou por palpite e ainda não foi trocado nem confirmado (Revisar).
+  const naCaixa = useStore((s) => s.capturas.length + s.passos.filter((p) => p.revisar && !p.feitoEm).length)
   useAgendador()
   useSincronizacao()
   // Primeira tela desenhada: as outras vêm no tempo livre, para a troca de aba não esperar.
@@ -465,17 +424,17 @@ export default function App() {
     const ouvinte = AppNativo.addListener('backButton', () => {
       const { aba, capturando } = estado.current
       if (capturando) setCapturando(false)
-      // Voltar sai da tela de dentro (Agenda, Projetos) para a da aba, e dali para Em ação.
+      // Voltar sai da tela de dentro (Agenda, Projetos, o foco) para a da aba, e dali para Hoje.
       else if (ABA_DA_TELA[aba] !== aba) useNavegacao.getState().ir(ABA_DA_TELA[aba])
-      else if (aba !== 'agora') useNavegacao.getState().ir('agora')
+      else if (aba !== 'hoje') useNavegacao.getState().ir('hoje')
       else void AppNativo.minimizeApp()
     })
     return () => void ouvinte.then((h) => h.remove())
   }, [])
 
-  // Seção desligada enquanto estava aberta (aqui ou em outro aparelho, pela sincronização): volta para Agora.
+  // Seção desligada enquanto estava aberta (aqui ou em outro aparelho, pela sincronização): volta para Hoje.
   useEffect(() => {
-    if (desligados.includes(aba)) setAba('agora')
+    if (desligados.includes(aba)) setAba('hoje')
   }, [aba, desligados, setAba])
 
   // Botão + e "Capturar": na aba Notas, quem toca quer anotar, então a captura já abre como nota.
@@ -486,7 +445,7 @@ export default function App() {
   const capturaRotulo = aba === 'notas' ? 'Nova nota' : 'Captura rápida'
 
   const nomeDaAba = NOMES[aba]
-  // A aba que acende na faixa: Agenda acende Em ação, Projetos acende Em espera.
+  // A aba que acende na faixa: o foco acende Hoje; Agenda e Projetos acendem Tudo.
   const abaAcesa = ABA_DA_TELA[aba]
   // Atalhos de teclado só fazem sentido (e só são anunciados) fora do celular.
   const teclado = !ehAndroid()
@@ -497,7 +456,7 @@ export default function App() {
   const primeiraVez = useRef(true)
   const manterFoco = useRef(false)
   useEffect(() => {
-    document.title = aba === 'agora' ? 'MeUsMe' : `${nomeDaAba} · MeUsMe`
+    document.title = aba === 'hoje' ? 'MeUsMe' : `${nomeDaAba} · MeUsMe`
     if (primeiraVez.current) primeiraVez.current = false
     else if (manterFoco.current) document.querySelector<HTMLElement>('.secoes [aria-selected="true"]')?.focus()
     else titulo.current?.focus({ preventScroll: true })
@@ -510,12 +469,12 @@ export default function App() {
         <Introducao />
       ) : (
         <>
-          <MenuDaAba aba={aba} desligados={desligados} contagem={naCaixa} />
           {/*
             Um limite de erro por tela: um defeito numa tela troca só ela pelo aviso, e o resto do app (abas, captura,
             menu) continua funcionando. A chave é a aba, então trocar de aba limpa o erro.
           */}
           <LimiteDeErro key={aba}>
+            {aba === 'hoje' && <Hoje />}
             {aba === 'agora' && <Agora />}
             {aba === 'planejar' && <Planejar />}
             {/* Enquanto o pedaço chega (só na primeira vez, e raro com a pré-carga), a área fica vazia, sem piscar texto. */}
@@ -528,6 +487,7 @@ export default function App() {
               {aba === 'rotinas' && <Rotinas />}
               {aba === 'projetos' && <Projetos />}
               {aba === 'historico' && <Historico />}
+              {aba === 'tudo' && <Tudo />}
               {aba === 'ajustes' && <Ajustes />}
             </Suspense>
           </LimiteDeErro>
@@ -580,7 +540,7 @@ export default function App() {
               <FaixaAbas
                 className="secoes"
                 aria-label="Seções"
-                abas={secoes.map((s) => (s.id === 'caixa' && naCaixa > 0 ? `${s.nome} · ${naCaixa}` : s.nome))}
+                abas={secoes.map((s) => s.nome)}
                 ativa={ativa}
                 aoTrocar={ir}
                 onKeyDown={(e) => {
@@ -611,7 +571,7 @@ export default function App() {
               role="contentinfo"
               estado={rodape.estado}
               situacao={rodape.situacao}
-              contagem={naCaixa === 1 ? '1 item em espera' : `${naCaixa} itens em espera`}
+              contagem={naCaixa === 1 ? '1 item para revisar' : `${naCaixa} itens para revisar`}
               versao={__VERSAO__}
             />
           }
@@ -651,7 +611,6 @@ export default function App() {
           >
             <Icone nome={a.id} />
             <span>{a.nome}</span>
-            {a.id === 'caixa' && naCaixa > 0 && <span className="contador">{naCaixa}</span>}
           </button>
         ))}
         <button

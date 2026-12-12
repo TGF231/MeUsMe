@@ -2381,6 +2381,8 @@ button.perigo:hover {
   min-height: var(--alvo);
   padding: 0 16px;
   font-size: 0.9rem;
+}
+
 /*
  * Notas: cartões quadrados com o canto de cima dobrado, como um papel de recado. Em pé no celular cabem dois por
  * linha; deitado ou em tela larga, quantos couberem com o lado mínimo da densidade escolhida em Ajustes.
@@ -2597,4 +2599,141 @@ textarea#nota-texto {
 :root[data-layout='janela'][data-densidade='larga'] .cartao {
   padding: var(--megui-esp-6);
   gap: var(--megui-esp-3);
+}
+
+/* Hoje de relance (docs/superpowers/specs/2026-12-12-celular-hoje-design.md): uma linha por item, hora à esquerda,
+   o dado à direita; nada abre cartão. */
+.hoje {
+  gap: var(--megui-esp-3);
+}
+.hoje-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--megui-esp-3);
+}
+.hoje-topo h2 {
+  margin: 0;
+}
+.hoje-dia-inteiro {
+  margin: 0;
+  padding: var(--megui-esp-2) var(--megui-esp-3);
+  border-radius: var(--raio-controle);
+  background: var(--superficie-2);
+  font-weight: var(--peso-forte);
+}
+.hoje-agora {
+  display: flex;
+  flex-direction: column;
+  gap: var(--megui-esp-1);
+  padding: var(--megui-esp-3);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  border: 1px solid var(--acento-linha);
+}
+.hoje-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.hoje-lista > li + li {
+  border-top: 1px solid var(--borda);
+}
+.hoje-lista.passados {
+  color: var(--suave);
+}
+.hoje-linha {
+  display: flex;
+  align-items: center;
+  gap: var(--megui-esp-3);
+  min-height: var(--alvo);
+}
+.hoje-hora {
+  font-family: var(--fonte-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--suave);
+  min-width: 5ch;
+}
+.hoje-linha .hoje-check,
+.hoje-marca {
+  flex: none;
+  width: var(--megui-esp-6);
+  height: var(--megui-esp-6);
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--borda-2);
+  border-radius: var(--megui-esp-1);
+  background: var(--fundo);
+}
+.hoje-check {
+  cursor: pointer;
+}
+.hoje-check:hover {
+  border-color: var(--acento-linha);
+}
+.hoje-linha.tipo-lembrete .hoje-check {
+  border-radius: 50%;
+}
+.hoje-marca.tipo-evento {
+  border: 0;
+  border-radius: 50%;
+  background: var(--acento-linha);
+  width: var(--megui-esp-2);
+  height: var(--megui-esp-2);
+  margin-inline: var(--megui-esp-2);
+}
+.hoje-titulo {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.hoje-linha button.hoje-titulo {
+  min-height: var(--alvo);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.hoje-linha.encaixado .hoje-titulo {
+  color: var(--suave);
+}
+.hoje-dado {
+  flex: none;
+  color: var(--suave);
+  font-size: 0.85rem;
+}
+.hoje-passados {
+  align-self: flex-start;
+}
+
+/* Tudo: atalhos para o que se consulta de vez em quando. */
+.tudo-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tudo-lista li + li {
+  border-top: 1px solid var(--borda);
+}
+.tudo-lista button {
+  display: flex;
+  align-items: center;
+  gap: var(--megui-esp-4);
+  width: 100%;
+  min-height: var(--alvo);
+  padding: var(--megui-esp-3) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tudo-lista button > span {
+  display: flex;
+  flex-direction: column;
 }
