@@ -2737,3 +2737,30 @@ textarea#nota-texto {
   display: flex;
   flex-direction: column;
 }
+
+/* Central do computador: Hoje, Semana e Revisar lado a lado. No celular, só a coluna de hoje. */
+.hoje-coluna.so-janela {
+  display: none;
+}
+:root[data-layout='janela'] .hoje-central {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--megui-esp-6);
+  align-items: start;
+}
+:root[data-layout='janela'] .hoje-coluna.so-janela {
+  display: flex;
+  flex-direction: column;
+  gap: var(--megui-esp-3);
+}
+.hoje-coluna h2 {
+  margin: 0;
+}
+.semana-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--megui-esp-3);
+}
+.semana-lista h3 {
+  margin: 0;
+}

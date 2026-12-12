@@ -1,3 +1,4 @@
+import { Revisar } from '../components/Revisar'
 import { useState } from 'react'
 import { BotaoVoz } from '../components/BotaoVoz'
 import { ComoEscrever } from '../components/ComoEscrever'
@@ -474,6 +475,12 @@ export function Caixa() {
           <GravarRecado />
           {tutorial && <ComoEscrever onFechar={() => setTutorial(false)} />}
 
+          {s.passos.some((p) => p.revisar && !p.feitoEm) && (
+            <>
+              <h2 className="rotulo">Guardadas por palpite</h2>
+              <Revisar soPalpites />
+            </>
+          )}
           {s.capturas.length === 0 ? (
             <p className="vazio-texto">Nada em espera. Sua cabeça agradece.</p>
           ) : (

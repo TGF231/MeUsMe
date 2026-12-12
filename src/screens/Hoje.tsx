@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
-import { montarHoje, type ItemHoje } from '../hoje'
+import { Revisar } from '../components/Revisar'
+import { montarHoje, montarSemana, type ItemHoje } from '../hoje'
 import { useAgora } from '../hooks'
 import { useNavegacao } from '../navegacao'
 import { useStore } from '../store'
 import { useAgenda } from '../stores/agenda'
 import { useConfig } from '../stores/config'
 import { useFinancas } from '../stores/financas'
-import { hora, reais } from '../util'
+import { dataCurta, hora, nomeDoDia, reais } from '../util'
 
 /**
  * Hoje de relance (docs/superpowers/specs/2026-12-12-celular-hoje-design.md): o dia inteiro numa tela, sem abrir
@@ -52,79 +53,91 @@ export function Hoje() {
   const nada = !dia.agora && !dia.proximos.length && !dia.diaInteiro.length && !dia.semHora.length && !dia.vencendo.length
 
   return (
-    <section className="tela hoje">
-      <header className="hoje-topo">
-        <h2>{data.charAt(0).toUpperCase() + data.slice(1)}</h2>
-        <span className="motivo">{dia.pendentes === 1 ? '1 pendente' : `${dia.pendentes} pendentes`}</span>
-      </header>
+    <section className="tela hoje-central">
+      <div className="hoje">
+        <header className="hoje-topo">
+          <h2>{data.charAt(0).toUpperCase() + data.slice(1)}</h2>
+          <span className="motivo">{dia.pendentes === 1 ? '1 pendente' : `${dia.pendentes} pendentes`}</span>
+        </header>
 
-      {dia.diaInteiro.map((i) => (
-        <p key={i.id} className="hoje-dia-inteiro">
-          {i.titulo}
-        </p>
-      ))}
+        {dia.diaInteiro.map((i) => (
+          <p key={i.id} className="hoje-dia-inteiro">
+            {i.titulo}
+          </p>
+        ))}
 
-      {dia.agora && (
-        <div className="hoje-agora">
-          <span className="rotulo">Agora</span>
-          <Linha item={dia.agora} onConcluir={concluir} onFocar={focar} />
-        </div>
-      )}
+        {dia.agora && (
+          <div className="hoje-agora">
+            <span className="rotulo">Agora</span>
+            <Linha item={dia.agora} onConcluir={concluir} onFocar={focar} />
+          </div>
+        )}
 
-      {dia.passados.length > 0 && (
-        <button type="button" className="discreto hoje-passados" aria-expanded={verPassados} onClick={() => setVerPassados(!verPassados)}>
-          {dia.passados.length === 1 ? '1 já passou' : `${dia.passados.length} já passaram`}
-        </button>
-      )}
-      {verPassados && (
-        <ul className="hoje-lista passados">
-          {dia.passados.map((i) => (
-            <Linha key={i.id} item={i} onConcluir={concluir} onFocar={focar} comoItem />
-          ))}
-        </ul>
-      )}
-
-      {dia.proximos.length > 0 && (
-        <ul className="hoje-lista">
-          {dia.proximos.map((i) => (
-            <Linha key={i.id} item={i} onConcluir={concluir} onFocar={focar} comoItem />
-          ))}
-        </ul>
-      )}
-
-      {dia.vencendo.length > 0 && (
-        <>
-          <h3 className="rotulo">Vence hoje</h3>
-          <ul className="hoje-lista">
-            {dia.vencendo.map((f) => (
-              <li key={f.id} className="hoje-linha">
-                <button type="button" className="hoje-check" aria-label={`Paguei ${f.nome}`} onClick={() => fin.pagarFixa(f.id)} />
-                <span className="hoje-titulo">{f.nome}</span>
-                <span className="hoje-dado">{reais(f.valor)}</span>
-              </li>
+        {dia.passados.length > 0 && (
+          <button type="button" className="discreto hoje-passados" aria-expanded={verPassados} onClick={() => setVerPassados(!verPassados)}>
+            {dia.passados.length === 1 ? '1 já passou' : `${dia.passados.length} já passaram`}
+          </button>
+        )}
+        {verPassados && (
+          <ul className="hoje-lista passados">
+            {dia.passados.map((i) => (
+              <Linha key={i.id} item={i} onConcluir={concluir} onFocar={focar} comoItem />
             ))}
           </ul>
-        </>
-      )}
+        )}
 
-      {dia.semHora.length > 0 && (
-        <>
-          <h3 className="rotulo">Sem hora</h3>
+        {dia.proximos.length > 0 && (
           <ul className="hoje-lista">
-            {dia.semHora.map((p) => (
-              <li key={p.id} className="hoje-linha">
-                <button type="button" className="hoje-check" aria-label={`Concluir ${p.texto}`} onClick={() => concluirPasso(p.id)} />
-                <button type="button" className="hoje-titulo" onClick={() => focar(p.id)}>
-                  {p.texto}
-                </button>
-                {p.revisar && <span className="hoje-dado">palpite</span>}
-              </li>
+            {dia.proximos.map((i) => (
+              <Linha key={i.id} item={i} onConcluir={concluir} onFocar={focar} comoItem />
             ))}
           </ul>
-        </>
-      )}
+        )}
 
-      {nada && <p className="vazio-texto">Nada marcado para hoje. Toque em + para anotar.</p>}
+        {dia.vencendo.length > 0 && (
+          <>
+            <h3 className="rotulo">Vence hoje</h3>
+            <ul className="hoje-lista">
+              {dia.vencendo.map((f) => (
+                <li key={f.id} className="hoje-linha">
+                  <button type="button" className="hoje-check" aria-label={`Paguei ${f.nome}`} onClick={() => fin.pagarFixa(f.id)} />
+                  <span className="hoje-titulo">{f.nome}</span>
+                  <span className="hoje-dado">{reais(f.valor)}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        {dia.semHora.length > 0 && (
+          <>
+            <h3 className="rotulo">Sem hora</h3>
+            <ul className="hoje-lista">
+              {dia.semHora.map((p) => (
+                <li key={p.id} className="hoje-linha">
+                  <button type="button" className="hoje-check" aria-label={`Concluir ${p.texto}`} onClick={() => concluirPasso(p.id)} />
+                  <button type="button" className="hoje-titulo" onClick={() => focar(p.id)}>
+                    {p.texto}
+                  </button>
+                  {p.revisar && <span className="hoje-dado">palpite</span>}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        {nada && <p className="vazio-texto">Nada marcado para hoje. Toque em + para anotar.</p>}
+      </div>
+
+      {/* Computador: a central (docs/superpowers/specs/2026-12-12-celular-hoje-design.md). No celular, só hoje. */}
+      <div className="hoje-coluna so-janela">
+        <h2 className="rotulo">Semana</h2>
+        <Semana agora={agora} />
+      </div>
+      <div className="hoje-coluna so-janela">
+        <h2 className="rotulo">Revisar</h2>
+        <Revisar />
+      </div>
     </section>
   )
 }
@@ -168,4 +181,35 @@ function Linha({
   )
   const classe = `hoje-linha tipo-${item.tipo}${item.tipo === 'passo' && item.encaixado ? ' encaixado' : ''}`
   return comoItem ? <li className={classe}>{conteudo}</li> : <div className={classe}>{conteudo}</div>
+}
+
+/** Os próximos sete dias, só leitura: compromissos, lembretes e prazos por dia. */
+function Semana({ agora }: Readonly<{ agora: number }>) {
+  const { passos } = useStore()
+  const { eventos, lembretes } = useAgenda()
+  const semana = useMemo(() => montarSemana({ passos, eventos, lembretes }, agora), [passos, eventos, lembretes, agora])
+  return (
+    <div className="semana-lista">
+      {semana.map((d) => (
+        <div key={d.dia}>
+          <h3 className="rotulo">
+            {nomeDoDia(d.dia) === 'Amanhã' ? `Amanhã · ${dataCurta(d.dia)}` : nomeDoDia(d.dia)}
+          </h3>
+          {d.itens.length ? (
+            <ul className="hoje-lista">
+              {d.itens.map((i, n) => (
+                <li key={n} className="hoje-linha">
+                  <span className="hoje-hora">{i.hora === null ? '' : hora(i.hora)}</span>
+                  <span className="hoje-titulo">{i.titulo}</span>
+                  {i.tipo !== 'evento' && <span className="hoje-dado">{i.tipo === 'prazo' ? 'prazo' : 'lembrete'}</span>}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="vazio-texto">Livre</p>
+          )}
+        </div>
+      ))}
+    </div>
+  )
 }
