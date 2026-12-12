@@ -1,10 +1,14 @@
 import { SpeechRecognition } from '@capacitor-community/speech-recognition'
+import { invoke } from '@tauri-apps/api/core'
+import { limparTranscricao, TAXA_WHISPER, temFala, wavDePcm } from '../fala.ts'
+import { gravarFala } from './gravador.ts'
 import { ehDesktop, ehNativo } from './plataforma.ts'
 
 /**
  * Ditado. No Android usa o reconhecimento de voz do sistema (diálogo do Google; em alguns aparelhos
  * o áudio é processado no servidor dele). No navegador usa a Web Speech API, quando existe.
- * O WebView2 do Windows não tem reconhecimento de voz: lá o caminho é o Win+H do próprio sistema.
+ * O WebView2 do Windows não tem reconhecimento de voz: lá o app grava e transcreve com o Whisper local
+ * (src-tauri/src/voz.rs), depois que o modelo de voz é baixado em Ajustes → Voz.
  */
 export type ComoDitar = 'nativo' | 'navegador' | 'windows' | null
 
@@ -115,8 +119,40 @@ const mensagemDeErro = (erro: string) => {
 /** Erro com texto pronto para mostrar. */
 export class ErroDeVoz extends Error {}
 
+/** Código de erro do ditado com Whisper (src-tauri/src/voz.rs) em frase. */
+const ERRO_DO_WINDOWS: Record<string, string> = {
+  'sem-modelo': 'O ditado no computador precisa do modelo de voz. Baixe em Ajustes → Voz.',
+  servidor: 'O modelo de voz não abriu. Tente de novo; se continuar, remova e baixe de novo em Ajustes → Voz.',
+}
+
 /** Ouve uma frase e devolve o texto, ou null se nada foi entendido. */
-export async function ditar(): Promise<string | null> {
+export async function ditar(aoTranscrever?: () => void): Promise<string | null> {
+  if (ehDesktop()) {
+    // App Windows: grava aqui e transcreve com o Whisper local (modelo baixado em Ajustes → Voz).
+    const { pronto } = await invoke<{ pronto: boolean }>('voz_estado')
+    if (!pronto) throw new ErroDeVoz(ERRO_DO_WINDOWS['sem-modelo'])
+    // O modelo começa a carregar enquanto a pessoa fala: o primeiro ditado não espera o servidor depois.
+    void invoke('voz_preparar')
+    let amostras: Float32Array
+    try {
+      amostras = await gravarFala()
+    } catch (e) {
+      const semPermissao = e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'NotFoundError')
+      throw new ErroDeVoz(
+        semPermissao
+          ? 'Sem acesso ao microfone. Confira em Configurações → Privacidade → Microfone.'
+          : 'O microfone não entregou som. Confira se ele está ligado e tente de novo.',
+      )
+    }
+    if (!temFala(amostras, TAXA_WHISPER)) return null
+    aoTranscrever?.()
+    try {
+      // Bytes crus, sem virar uma lista de números no JSON (60 s de áudio seriam ~7 MB de texto).
+      return limparTranscricao(await invoke<string>('ditar_wav', wavDePcm(amostras, TAXA_WHISPER))) || null
+    } catch (e) {
+      throw new ErroDeVoz(ERRO_DO_WINDOWS[String(e)] ?? 'O ditado falhou. Tente de novo.')
+    }
+  }
   if (ehNativo()) {
     if (!(await SpeechRecognition.available()).available)
       throw new ErroDeVoz('Este aparelho não tem reconhecimento de voz. O microfone do teclado também funciona.')

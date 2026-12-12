@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { TAMANHOS_TEXTO } from '../acessibilidade'
 import { lerBackup } from '../backup'
 import { exportarBackup, quandoFoiOBackup } from '../exportarBackup'
+import { AjusteVoz } from '../components/AjusteVoz'
 import { ComoEscrever } from '../components/ComoEscrever'
 import { notasParaMarkdown, paraCSV, paraICS, paraMarkdown } from '../exportar'
 import { conectarGoogle, desconectarGoogle, sincronizarGoogle } from '../google'
@@ -743,6 +744,7 @@ export function Ajustes() {
         <Captura />
         <Sincronizacao />
         <Windows />
+        <AjusteVoz />
         <Notificacoes />
         <Google />
         <Backup />

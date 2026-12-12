@@ -22,6 +22,11 @@ tauri-plugin-autostart = "2"
 tauri-plugin-notification = "2"
 tauri-plugin-single-instance = "2"
 chrono = "0.4"
+# Ditado com Whisper (voz.rs): download conferido por SHA-256, zip da release e conversa com o whisper-server.
+# TLS nativo do Windows (SChannel): o rustls padrão do ureq puxa aws-lc, que pede NASM para compilar.
+ureq = { version = "3", default-features = false, features = ["json", "native-tls"] }
+sha2 = "0.10"
+zip = { version = "2", default-features = false, features = ["deflate"] }
 
 # Win32: programa em primeiro plano (sem leitura de títulos de janela).
 [target.'cfg(windows)'.dependencies]
@@ -30,6 +35,9 @@ windows = { version = "0.62", features = [
   "Win32_Storage_FileSystem",
   "Win32_System_SystemInformation",
   "Win32_System_Threading",
+  # Job Object: o whisper-server morre junto com o app, mesmo se ele cair (voz.rs).
+  "Win32_System_JobObjects",
+  "Win32_Security",
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_UI_WindowsAndMessaging",
 ] }

@@ -200,9 +200,6 @@ function guardarNota(texto: string, falado: boolean) {
 /** A partir desta duração, o que foi falado é quebrado em várias capturas, uma por assunto. */
 const FALA_LONGA_MS = 10_000
 
-/** Celular ou tablet: no app nativo sempre; no navegador, quando o apontador principal é o dedo. */
-const ehToque = () => ehNativo() || (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches)
-
 function CapturaRapida({ onFechar, comVoz = false, nota = false }: { onFechar: () => void; comVoz?: boolean; nota?: boolean }) {
   const [texto, setTexto] = useState('')
   const [exemplo] = useState(() => EXEMPLOS_DE_CAMPO[Math.floor(Math.random() * EXEMPLOS_DE_CAMPO.length)])
@@ -260,16 +257,14 @@ function CapturaRapida({ onFechar, comVoz = false, nota = false }: { onFechar: (
               aria-label={nota ? 'O que anotar?' : 'O que está na sua cabeça?'}
             />
             {/*
-              No celular o que foi falado é guardado na hora, sem espera (falou, guardou): o aviso mostra o texto
-              entendido, com Trocar e Desfazer. No computador entra no campo e espera o Guardar.
+              O microfone já guarda: o que foi falado passa pelo motor e vira tarefa (ou o que o motor decidir) na hora,
+              em qualquer aparelho. O aviso mostra o texto entendido, com Trocar e Desfazer.
             */}
             <BotaoVoz
               iniciar={comVoz}
               onTexto={(falado, duracaoMs) => {
                 const junto = [texto.trim(), falado].filter(Boolean).join(' ')
-                if (comVoz || ehToque()) return guardarFalado(junto, duracaoMs)
-                setTexto(junto)
-                campo.current?.focus()
+                guardarFalado(junto, duracaoMs)
               }}
             />
           </div>
