@@ -1,12 +1,14 @@
 import { SpeechRecognition } from '@capacitor-community/speech-recognition'
 import { invoke } from '@tauri-apps/api/core'
+import { limparTranscricao, TAXA_WHISPER, temFala, wavDePcm } from '../fala.ts'
+import { gravarFala } from './gravador.ts'
 import { ehDesktop, ehNativo } from './plataforma.ts'
 
 /**
  * Ditado. No Android usa o reconhecimento de voz do sistema (diálogo do Google; em alguns aparelhos
  * o áudio é processado no servidor dele). No navegador usa a Web Speech API, quando existe.
- * O WebView2 do Windows não tem reconhecimento de voz: lá o app pede ao reconhecimento de voz do próprio Windows
- * (src-tauri/src/voz.rs).
+ * O WebView2 do Windows não tem reconhecimento de voz: lá o app grava e transcreve com o Whisper local
+ * (src-tauri/src/voz.rs), depois que o modelo de voz é baixado em Ajustes → Voz.
  */
 export type ComoDitar = 'nativo' | 'navegador' | 'windows' | null
 
@@ -117,20 +119,28 @@ const mensagemDeErro = (erro: string) => {
 /** Erro com texto pronto para mostrar. */
 export class ErroDeVoz extends Error {}
 
-/** Código de erro do ditado do Windows (voz.rs) em frase. */
+/** Código de erro do ditado com Whisper (src-tauri/src/voz.rs) em frase. */
 const ERRO_DO_WINDOWS: Record<string, string> = {
-  privacidade: 'O Windows não liberou o ditado. Ligue “Reconhecimento de fala online” em Configurações → Privacidade → Fala.',
-  idioma: 'Falta o pacote de fala em português. Instale em Configurações → Hora e idioma → Fala.',
-  microfone: 'O Windows não achou um microfone.',
-  rede: 'O ditado do Windows precisa de internet.',
-  indisponivel: 'Este Windows não tem reconhecimento de voz.',
+  'sem-modelo': 'O ditado no computador precisa do modelo de voz. Baixe em Ajustes → Voz.',
+  servidor: 'O modelo de voz não abriu. Tente de novo; se continuar, remova e baixe de novo em Ajustes → Voz.',
 }
 
 /** Ouve uma frase e devolve o texto, ou null se nada foi entendido. */
-export async function ditar(): Promise<string | null> {
+export async function ditar(aoTranscrever?: () => void): Promise<string | null> {
   if (ehDesktop()) {
+    // App Windows: grava aqui e transcreve com o Whisper local (modelo baixado em Ajustes → Voz).
+    const { pronto } = await invoke<{ pronto: boolean }>('voz_estado')
+    if (!pronto) throw new ErroDeVoz(ERRO_DO_WINDOWS['sem-modelo'])
+    let amostras: Float32Array
     try {
-      return (await invoke<string>('ditar_windows')).trim() || null
+      amostras = await gravarFala()
+    } catch {
+      throw new ErroDeVoz('Sem acesso ao microfone. Confira em Configurações → Privacidade → Microfone.')
+    }
+    if (!temFala(amostras, TAXA_WHISPER)) return null
+    aoTranscrever?.()
+    try {
+      return limparTranscricao(await invoke<string>('ditar_wav', { wav: Array.from(wavDePcm(amostras, TAXA_WHISPER)) })) || null
     } catch (e) {
       throw new ErroDeVoz(ERRO_DO_WINDOWS[String(e)] ?? 'O ditado falhou. Tente de novo.')
     }

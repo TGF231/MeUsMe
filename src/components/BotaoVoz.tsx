@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { pararGravacao } from '../nativo/gravador'
 import { ErroDeVoz, comoDitar, ditar } from '../nativo/voz'
 import { Icone } from './Icone'
 
@@ -8,6 +9,8 @@ import { Icone } from './Icone'
  */
 export function BotaoVoz({ onTexto, iniciar = false }: { onTexto: (texto: string, duracaoMs: number) => void; iniciar?: boolean }) {
   const [ouvindo, setOuvindo] = useState(false)
+  // No Windows o Whisper leva um instante depois da fala: mostra que está escrevendo.
+  const [escrevendo, setEscrevendo] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const como = comoDitar()
   const jaIniciou = useRef(false)
@@ -17,7 +20,7 @@ export function BotaoVoz({ onTexto, iniciar = false }: { onTexto: (texto: string
     setOuvindo(true)
     const comeco = Date.now()
     try {
-      const texto = await ditar()
+      const texto = await ditar(() => setEscrevendo(true))
       // A duração vai junto: fala longa vira várias capturas (dividirFala).
       if (texto) onTexto(texto, Date.now() - comeco)
       else setAviso('Não deu para entender. Tente de novo, mais perto do microfone.')
@@ -25,6 +28,7 @@ export function BotaoVoz({ onTexto, iniciar = false }: { onTexto: (texto: string
       setAviso(e instanceof ErroDeVoz ? e.message : 'O ditado falhou. Tente de novo.')
     } finally {
       setOuvindo(false)
+      setEscrevendo(false)
     }
   }
 
@@ -38,13 +42,20 @@ export function BotaoVoz({ onTexto, iniciar = false }: { onTexto: (texto: string
 
   return (
     <>
-      <button type="button" className={`icone-botao${ouvindo ? ' ativo' : ''}`} onClick={ouvir} disabled={ouvindo} aria-label={ouvindo ? 'Ouvindo…' : 'Ditar'}>
+      {/* No Windows (gravação própria) um segundo toque encerra; nos outros, o sistema decide quando a fala acabou. */}
+      <button
+        type="button"
+        className={`icone-botao${ouvindo ? ' ativo' : ''}`}
+        onClick={ouvindo ? pararGravacao : ouvir}
+        disabled={ouvindo && (como !== 'windows' || escrevendo)}
+        aria-label={ouvindo ? (como === 'windows' ? 'Terminar de falar' : 'Ouvindo…') : 'Ditar'}
+      >
         <Icone nome="microfone" tamanho={20} />
       </button>
       {/* Enquanto ouve, diz isso em texto: só o botão aceso não mostra que a gravação começou. */}
       {(ouvindo || aviso) && (
         <p className={`motivo aviso-voz${ouvindo ? ' ouvindo' : ''}`} role="status">
-          {ouvindo ? 'Ouvindo… fale agora.' : aviso}
+          {escrevendo ? 'Escrevendo o que você falou…' : ouvindo ? 'Ouvindo… fale agora.' : aviso}
         </p>
       )}
     </>

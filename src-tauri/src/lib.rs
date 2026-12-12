@@ -52,6 +52,7 @@ pub fn run() {
     tauri::Builder::default()
         // Segunda instância apenas traz a janela existente para frente.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _pasta| mostrar_principal(app)))
+        .manage(voz::Voz::default())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![ARG_OCULTO])))
         .plugin(
@@ -63,7 +64,7 @@ pub fn run() {
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![atalho_atual, uso::uso_de_apps, backup::salvar_backup, voz::ditar_windows])
+        .invoke_handler(tauri::generate_handler![atalho_atual, uso::uso_de_apps, backup::salvar_backup, voz::voz_estado, voz::voz_baixar, voz::voz_cancelar, voz::voz_remover, voz::ditar_wav])
         .setup(|app| {
             let atalhos = app.global_shortcut();
             let usado = if atalhos.register(ATALHO_PREFERIDO).is_ok() {
