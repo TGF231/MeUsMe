@@ -12,7 +12,7 @@ import { dataISO, diasNoMes, inicioDoDia } from './util.ts'
 export type ItemHoje =
   | { tipo: 'evento'; id: string; titulo: string; inicio: number; fim: number; diaInteiro?: boolean }
   | { tipo: 'lembrete'; id: string; titulo: string; inicio: number }
-  | { tipo: 'passo'; id: string; titulo: string; inicio: number; fim: number; encaixado: boolean; revisar: boolean }
+  | { tipo: 'passo'; id: string; titulo: string; inicio: number; fim: number; encaixado: boolean; revisar: boolean; urgente: boolean }
 
 export interface Hoje {
   /** Compromisso ou tarefa em andamento. */
@@ -42,6 +42,9 @@ export const MAX_ENCAIXADOS = 6
 /** Até quando o app encaixa tarefas: 22h. */
 const FIM_DO_DIA_H = 22
 
+/** Urgente: marcada assim, ou com prazo até hoje. */
+export const ehUrgente = (p: Passo, dia: string) => Boolean(p.urgente || (p.prazo && p.prazo <= dia))
+
 const fimDe = (i: ItemHoje) => ('fim' in i ? i.fim : i.inicio)
 
 /** A tarefa entra no dia? Pendente, já liberada e sem horário reservado. */
@@ -62,7 +65,7 @@ export function montarHoje(d: Dados, agora: number, ate = inicioDoDia(agora) + F
       const p = passosPorId.get(e.passoId)
       // Reserva de um passo já feito (ou apagado) não pede mais nada.
       if (!p || p.feitoEm) return null
-      return { tipo: 'passo', id: p.id, titulo: p.texto, inicio: e.inicio, fim: e.fim, encaixado: false, revisar: Boolean(p.revisar) }
+      return { tipo: 'passo', id: p.id, titulo: p.texto, inicio: e.inicio, fim: e.fim, encaixado: false, revisar: Boolean(p.revisar), urgente: ehUrgente(p, dia) }
     })
     .filter((i): i is ItemHoje => i !== null)
 
@@ -73,8 +76,9 @@ export function montarHoje(d: Dados, agora: number, ate = inicioDoDia(agora) + F
 
   // Tarefas sem horário: prazo de hoje ou vencido primeiro, depois a ordem de cada uma.
   const reservados = new Set(d.eventos.filter((e) => e.passoId && e.fim > agora).map((e) => e.passoId!))
-  const urgente = (p: Passo) => (p.prazo && p.prazo <= dia ? 0 : 1)
-  const candidatas = d.passos.filter((p) => elegivel(p, dia, reservados)).sort((a, b) => urgente(a) - urgente(b) || a.ordem - b.ordem)
+  const candidatas = d.passos
+    .filter((p) => elegivel(p, dia, reservados))
+    .sort((a, b) => Number(ehUrgente(b, dia)) - Number(ehUrgente(a, dia)) || Number(!!b.urgente) - Number(!!a.urgente) || a.ordem - b.ordem)
   const fator = Math.min(2, Math.max(0.5, calibracao(d.passos, d.sessoes)?.fator ?? 1))
   const tentadas = candidatas.slice(0, MAX_ENCAIXADOS)
   const { blocos, semEspaco } = encaixar(
@@ -85,7 +89,7 @@ export function montarHoje(d: Dados, agora: number, ate = inicioDoDia(agora) + F
   )
   const encaixados: ItemHoje[] = blocos.map((b) => {
     const p = passosPorId.get(b.id)!
-    return { tipo: 'passo', id: p.id, titulo: p.texto, inicio: b.inicio, fim: b.fim, encaixado: true, revisar: Boolean(p.revisar) }
+    return { tipo: 'passo', id: p.id, titulo: p.texto, inicio: b.inicio, fim: b.fim, encaixado: true, revisar: Boolean(p.revisar), urgente: ehUrgente(p, dia) }
   })
   const semHora = [...semEspaco.map((id) => passosPorId.get(id)!), ...candidatas.slice(MAX_ENCAIXADOS)]
 

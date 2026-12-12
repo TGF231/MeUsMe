@@ -75,6 +75,8 @@ export interface Passo {
   repeteDe?: string
   /** Criado por palpite do app, sem certeza do tipo: aparece em Revisar até ser trocado ou confirmado. */
   revisar?: { sugestao?: string }
+  /** Marcada como urgente ("urgente" no texto ou "Começar agora" na captura): vai para a frente e ganha destaque em Hoje. */
+  urgente?: boolean
   /** Contexto curto junto do passo (V10): link, endereço, o que não esquecer. Só texto; anexos esperam o IndexedDB. */
   nota?: string
   /** Onde o passo se resolve. Sem lugar, vale nos dois. */

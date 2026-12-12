@@ -40,9 +40,10 @@ export function BotaoVoz({ onTexto, iniciar = false }: { onTexto: (texto: string
       <button type="button" className={`icone-botao${ouvindo ? ' ativo' : ''}`} onClick={ouvir} disabled={ouvindo} aria-label={ouvindo ? 'Ouvindo…' : 'Ditar'}>
         <Icone nome="microfone" tamanho={20} />
       </button>
-      {aviso && (
-        <p className="motivo aviso-voz" role="status">
-          {aviso}
+      {/* Enquanto ouve, diz isso em texto: só o botão aceso não mostra que a gravação começou. */}
+      {(ouvindo || aviso) && (
+        <p className={`motivo aviso-voz${ouvindo ? ' ouvindo' : ''}`} role="status">
+          {ouvindo ? 'Ouvindo… fale agora.' : aviso}
         </p>
       )}
     </>
