@@ -127,3 +127,10 @@ test('tarefa urgente vai para a frente do encaixe e leva a marca; prazo vencido 
   assert.deepEqual(h.proximos.map((i) => i.id), ['agora', 'vencida', 'a'])
   assert.deepEqual(h.proximos.map((i) => i.tipo === 'passo' && i.urgente), [true, true, false])
 })
+
+test('tarefa com horário reservado e deixada para amanhã sai de hoje', () => {
+  const amanha = dataISO(DIA + 24 * H)
+  const h = montarHoje({ ...vazio, eventos: [ev('r', as(16), as(17), { passoId: 'pr' })], passos: [passo('pr', 0, { aPartirDe: amanha })] }, as(10))
+  assert.equal(h.proximos.length, 0)
+  assert.equal(h.pendentes, 0)
+})

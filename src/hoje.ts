@@ -63,8 +63,8 @@ export function montarHoje(d: Dados, agora: number, ate = inicioDoDia(agora) + F
     .map((e): ItemHoje | null => {
       if (!e.passoId) return { tipo: 'evento', id: e.id, titulo: e.titulo, inicio: e.inicio, fim: e.fim }
       const p = passosPorId.get(e.passoId)
-      // Reserva de um passo já feito (ou apagado) não pede mais nada.
-      if (!p || p.feitoEm) return null
+      // Reserva de um passo já feito (ou apagado, ou deixado para outro dia) não pede mais nada hoje.
+      if (!p || p.feitoEm || (p.aPartirDe && p.aPartirDe > dia)) return null
       return { tipo: 'passo', id: p.id, titulo: p.texto, inicio: e.inicio, fim: e.fim, encaixado: false, revisar: Boolean(p.revisar), urgente: ehUrgente(p, dia) }
     })
     .filter((i): i is ItemHoje => i !== null)

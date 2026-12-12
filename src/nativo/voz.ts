@@ -14,7 +14,7 @@ interface Reconhecedor {
   continuous: boolean
   interimResults: boolean
   maxAlternatives: number
-  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal?: boolean }> }) => void) | null
   onerror: ((e: { error: string }) => void) | null
   onend: (() => void) | null
   start(): void
@@ -50,7 +50,8 @@ export function transcreverAoVivo(): { parar: () => Promise<string> } | null {
   const r = new Construtor()
   r.lang = 'pt-BR'
   r.continuous = true
-  r.interimResults = false
+  // Parciais ligados pelo mesmo motivo do ditar: o Safari do iPhone às vezes nunca entrega a frase final.
+  r.interimResults = true
   r.maxAlternatives = 1
   r.onresult = (e) => {
     atual = Array.from(e.results, (x) => x[0]?.transcript.trim() ?? '')
@@ -99,6 +100,18 @@ export function transcreverAoVivo(): { parar: () => Promise<string> } | null {
   }
 }
 
+/**
+ * Texto do erro da Web Speech API. No iPhone o ditado do navegador usa o da Siri: sem a Siri ou o Ditado ligados vem
+ * service-not-allowed, e com o app instalado na tela de início o Safari também recusa.
+ */
+const mensagemDeErro = (erro: string) => {
+  if (erro === 'not-allowed') return 'Sem permissão para o microfone neste navegador.'
+  if (erro === 'service-not-allowed')
+    return 'O navegador não liberou o ditado. No iPhone, ligue a Siri e o Ditado em Ajustes, ou use o microfone do teclado.'
+  if (erro === 'network') return 'O ditado precisa de internet neste navegador.'
+  return 'O ditado falhou. Tente de novo.'
+}
+
 /** Erro com texto pronto para mostrar. */
 export class ErroDeVoz extends Error {}
 
@@ -121,14 +134,17 @@ export async function ditar(): Promise<string | null> {
     const r = new Construtor()
     let texto: string | null = null
     r.lang = 'pt-BR'
-    r.interimResults = false
+    // O Safari do iPhone às vezes nunca marca a frase como final: com parciais ligados, fica a última que chegou.
+    r.interimResults = true
     r.maxAlternatives = 1
-    r.onresult = (e) => (texto = e.results[0]?.[0]?.transcript.trim() || null)
+    r.onresult = (e) => (texto = Array.from(e.results, (x) => x[0]?.transcript.trim() ?? '').join(' ').trim() || null)
     r.onerror = (e) =>
-      e.error === 'no-speech' || e.error === 'aborted'
-        ? resolve(null)
-        : reject(new ErroDeVoz(e.error === 'not-allowed' ? 'Sem permissão para o microfone neste navegador.' : 'O ditado falhou. Tente de novo.'))
+      e.error === 'no-speech' || e.error === 'aborted' ? resolve(texto) : reject(new ErroDeVoz(mensagemDeErro(e.error)))
     r.onend = () => resolve(texto)
-    r.start()
+    try {
+      r.start()
+    } catch {
+      reject(new ErroDeVoz(mensagemDeErro('')))
+    }
   })
 }
