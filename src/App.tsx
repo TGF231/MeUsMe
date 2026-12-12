@@ -196,11 +196,25 @@ function guardarNota(texto: string, falado: boolean) {
   })
 }
 
+/** Tempo em que o texto falado fica à vista antes de ser guardado sozinho, no celular. */
+const ESPERA_DO_FALADO_MS = 1500
+/** Celular ou tablet: no app nativo sempre; no navegador, quando o apontador principal é o dedo. */
+const ehToque = () => ehNativo() || (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches)
+
 function CapturaRapida({ onFechar, comVoz = false, nota = false }: { onFechar: () => void; comVoz?: boolean; nota?: boolean }) {
   const [texto, setTexto] = useState('')
   const [exemplo] = useState(() => EXEMPLOS_DE_CAMPO[Math.floor(Math.random() * EXEMPLOS_DE_CAMPO.length)])
   const janela = useJanelaModal()
   const campo = useRef<HTMLInputElement>(null)
+  // Celular (toque): o que foi falado aparece no campo e é guardado sozinho logo depois; dá para cancelar e corrigir.
+  const [guardando, setGuardando] = useState<string | null>(null)
+  const espera = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => clearTimeout(espera.current ?? undefined), [])
+  const guardarFalado = (junto: string, porVoz: boolean) => {
+    if (nota) guardarNota(junto, porVoz)
+    else void organizar(junto, porVoz)
+    onFechar()
+  }
   // O ✕ do Dialogo vem antes no foco; quem abre a captura quer escrever, então o campo leva o foco (depois do showModal).
   useEffect(() => campo.current?.focus(), [])
 
@@ -241,29 +255,50 @@ function CapturaRapida({ onFechar, comVoz = false, nota = false }: { onFechar: (
               ref={campo}
               id="captura-rapida"
               value={texto}
-              onChange={(e) => setTexto(e.target.value)}
+              onChange={(e) => {
+                // Mexer no texto enquanto espera cancela o guardar sozinho: vale o que a pessoa corrigiu.
+                if (guardando) {
+                  clearTimeout(espera.current ?? undefined)
+                  setGuardando(null)
+                }
+                setTexto(e.target.value)
+              }}
               placeholder={nota ? 'Ex.: senha do wi-fi da sala 3' : `Ex.: ${exemplo}`}
               aria-label={nota ? 'O que anotar?' : 'O que está na sua cabeça?'}
             />
             {/*
-              O que foi falado entra no campo, para ver o que o app ouviu antes de guardar ou começar. Só o atalho
-              "Capturar por voz" (sem tela na mão) guarda direto: falou, guardou.
+              O que foi falado entra no campo. No celular é guardado sozinho logo depois (falou, guardou), com o texto à
+              vista e um Cancelar para corrigir; no computador fica no campo esperando o Guardar. O atalho "Capturar por
+              voz" (sem tela na mão) guarda direto.
             */}
             <BotaoVoz
               iniciar={comVoz}
               onTexto={(falado) => {
                 const junto = [texto.trim(), falado].filter(Boolean).join(' ')
-                if (!comVoz) {
-                  setTexto(junto)
-                  campo.current?.focus()
-                  return
-                }
-                if (nota) guardarNota(junto, true)
-                else void organizar(junto, true)
-                onFechar()
+                if (comVoz) return guardarFalado(junto, true)
+                setTexto(junto)
+                if (!ehToque()) return campo.current?.focus()
+                setGuardando(junto)
+                espera.current = setTimeout(() => guardarFalado(junto, true), ESPERA_DO_FALADO_MS)
               }}
             />
           </div>
+          {guardando && (
+            <p className="motivo aviso-voz ouvindo" role="status">
+              <span>Guardando “{guardando}”…</span>{' '}
+              <button
+                type="button"
+                className="mini-botao"
+                onClick={() => {
+                  clearTimeout(espera.current ?? undefined)
+                  setGuardando(null)
+                  campo.current?.focus()
+                }}
+              >
+                Cancelar
+              </button>
+            </p>
+          )}
           <div className="linha captura-acoes">
             <Botao variante="acento" type="submit">
               Guardar
