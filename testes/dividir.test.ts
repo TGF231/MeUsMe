@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { dividirEmItens, MAX_ITENS } from '../src/dividir.ts'
+import { dividirEmItens, dividirFala, MAX_ITENS } from '../src/dividir.ts'
 
 test('uma captura por linha, sem marcadores de lista e sem linhas vazias', () => {
   assert.deepEqual(dividirEmItens('- comprar pão\n* ligar pro João\r\n\n1. pagar a luz\n2) revisar contrato\n[ ] marcar dentista\n• -35 almoço'), [
@@ -24,4 +24,22 @@ test('um parágrafo só vira uma captura por frase, sem quebrar valores e horas'
 test('uma frase só continua um item; colagem enorme para em MAX_ITENS', () => {
   assert.deepEqual(dividirEmItens('  comprar pão  '), ['comprar pão'])
   assert.equal(dividirEmItens(Array.from({ length: 80 }, (_, i) => `item ${i}`).join('\n')).length, MAX_ITENS)
+})
+
+test('fala longa sem pontuação vira um item por assunto, cortando nos conectores', () => {
+  assert.deepEqual(dividirFala('comprar pão depois ligar para o João e também pagar a luz até sexta'), [
+    'comprar pão',
+    'ligar para o João',
+    'pagar a luz até sexta',
+  ])
+  assert.deepEqual(dividirFala('mandar o relatório, além disso marcar dentista outra coisa lembrar de regar as plantas'), [
+    'mandar o relatório',
+    'marcar dentista',
+    'lembrar de regar as plantas',
+  ])
+})
+
+test('fala com frases pontuadas usa as frases; sem conector fica inteira', () => {
+  assert.deepEqual(dividirFala('Comprar pão. Ligar para o João.'), ['Comprar pão.', 'Ligar para o João.'])
+  assert.deepEqual(dividirFala('ligar para a mãe amanhã de manhã'), ['ligar para a mãe amanhã de manhã'])
 })

@@ -196,7 +196,9 @@ export async function guardarVarios(itens: string[]) {
   const base = await carregarRede()
   const feitos = itens.map((t) => criarSemFila(t, decidirAgora(t, base)))
   const palpites = feitos.filter((f) => f.origem === 'palpite').length
-  useAvisos.getState().mostrar(`${feitos.length} itens guardados`, palpites ? `${palpites} por palpite: aparecem em Revisar.` : 'Cada um no lugar certo.', {
+  // O corpo mostra o que foi guardado (na fala quebrada é o único lugar onde se vê o que o app entendeu).
+  const lista = itens.join(' · ')
+  useAvisos.getState().mostrar(`${feitos.length} itens guardados`, palpites ? `${lista}. ${palpites} por palpite: aparecem em Revisar.` : lista, {
     acao: { rotulo: 'Desfazer', fazer: () => feitos.forEach((f) => f.criado.desfazer()) },
   })
 }

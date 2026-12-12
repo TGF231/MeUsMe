@@ -9,7 +9,8 @@ import { Introducao } from './components/Introducao'
 import { LimiteDeErro } from './components/LimiteDeErro'
 import { useGravacao } from './armazenamento'
 import { usoDoArmazenamento } from './erros'
-import { comecarAgora, organizar } from './motor/executar'
+import { dividirFala } from './dividir'
+import { comecarAgora, guardarVarios, organizar } from './motor/executar'
 import { EXEMPLOS_DE_CAMPO } from './motor/tutorial'
 import { lerEntrada } from './entrada'
 import { ABA_DA_TELA, useNavegacao, type Aba } from './navegacao'
@@ -196,8 +197,9 @@ function guardarNota(texto: string, falado: boolean) {
   })
 }
 
-/** Tempo em que o texto falado fica à vista antes de ser guardado sozinho, no celular. */
-const ESPERA_DO_FALADO_MS = 1500
+/** A partir desta duração, o que foi falado é quebrado em várias capturas, uma por assunto. */
+const FALA_LONGA_MS = 10_000
+
 /** Celular ou tablet: no app nativo sempre; no navegador, quando o apontador principal é o dedo. */
 const ehToque = () => ehNativo() || (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches)
 
@@ -206,13 +208,11 @@ function CapturaRapida({ onFechar, comVoz = false, nota = false }: { onFechar: (
   const [exemplo] = useState(() => EXEMPLOS_DE_CAMPO[Math.floor(Math.random() * EXEMPLOS_DE_CAMPO.length)])
   const janela = useJanelaModal()
   const campo = useRef<HTMLInputElement>(null)
-  // Celular (toque): o que foi falado aparece no campo e é guardado sozinho logo depois; dá para cancelar e corrigir.
-  const [guardando, setGuardando] = useState<string | null>(null)
-  const espera = useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(() => () => clearTimeout(espera.current ?? undefined), [])
-  const guardarFalado = (junto: string, porVoz: boolean) => {
-    if (nota) guardarNota(junto, porVoz)
-    else void organizar(junto, porVoz)
+  const guardarFalado = (junto: string, duracaoMs: number) => {
+    const itens = !nota && duracaoMs >= FALA_LONGA_MS ? dividirFala(junto) : [junto]
+    if (nota) guardarNota(junto, true)
+    else if (itens.length > 1) void guardarVarios(itens)
+    else void organizar(junto, true)
     onFechar()
   }
   // O ✕ do Dialogo vem antes no foco; quem abre a captura quer escrever, então o campo leva o foco (depois do showModal).
@@ -255,50 +255,24 @@ function CapturaRapida({ onFechar, comVoz = false, nota = false }: { onFechar: (
               ref={campo}
               id="captura-rapida"
               value={texto}
-              onChange={(e) => {
-                // Mexer no texto enquanto espera cancela o guardar sozinho: vale o que a pessoa corrigiu.
-                if (guardando) {
-                  clearTimeout(espera.current ?? undefined)
-                  setGuardando(null)
-                }
-                setTexto(e.target.value)
-              }}
+              onChange={(e) => setTexto(e.target.value)}
               placeholder={nota ? 'Ex.: senha do wi-fi da sala 3' : `Ex.: ${exemplo}`}
               aria-label={nota ? 'O que anotar?' : 'O que está na sua cabeça?'}
             />
             {/*
-              O que foi falado entra no campo. No celular é guardado sozinho logo depois (falou, guardou), com o texto à
-              vista e um Cancelar para corrigir; no computador fica no campo esperando o Guardar. O atalho "Capturar por
-              voz" (sem tela na mão) guarda direto.
+              No celular o que foi falado é guardado na hora, sem espera (falou, guardou): o aviso mostra o texto
+              entendido, com Trocar e Desfazer. No computador entra no campo e espera o Guardar.
             */}
             <BotaoVoz
               iniciar={comVoz}
-              onTexto={(falado) => {
+              onTexto={(falado, duracaoMs) => {
                 const junto = [texto.trim(), falado].filter(Boolean).join(' ')
-                if (comVoz) return guardarFalado(junto, true)
+                if (comVoz || ehToque()) return guardarFalado(junto, duracaoMs)
                 setTexto(junto)
-                if (!ehToque()) return campo.current?.focus()
-                setGuardando(junto)
-                espera.current = setTimeout(() => guardarFalado(junto, true), ESPERA_DO_FALADO_MS)
+                campo.current?.focus()
               }}
             />
           </div>
-          {guardando && (
-            <p className="motivo aviso-voz ouvindo" role="status">
-              <span>Guardando “{guardando}”…</span>{' '}
-              <button
-                type="button"
-                className="mini-botao"
-                onClick={() => {
-                  clearTimeout(espera.current ?? undefined)
-                  setGuardando(null)
-                  campo.current?.focus()
-                }}
-              >
-                Cancelar
-              </button>
-            </p>
-          )}
           <div className="linha captura-acoes">
             <Botao variante="acento" type="submit">
               Guardar
