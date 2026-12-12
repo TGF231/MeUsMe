@@ -461,6 +461,13 @@ h2.titulo {
   font-weight: var(--peso-forte);
 }
 
+/* Rótulo de campo só do tamanho do texto: o navegador repassa o hover do rótulo para o campo, e um rótulo da largura
+   da janela acendia o campo com o mouse em qualquer ponto da linha de cima (até acima do microfone). */
+label.rotulo {
+  width: fit-content;
+  max-width: 100%;
+}
+
 .linha {
   display: flex;
   gap: 8px;
