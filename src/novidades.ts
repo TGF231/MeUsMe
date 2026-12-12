@@ -5,6 +5,16 @@
  */
 export const NOVIDADES: { versao: string; itens: string[] }[] = [
   {
+    versao: '0.9.18',
+    itens: [
+      'O app abre em Hoje: o dia inteiro numa tela, com compromissos, lembretes, contas que vencem e as tarefas já encaixadas nos horários livres.',
+      'Abas novas: Hoje, Notas, Dinheiro e Tudo. Em Tudo ficam Agenda, Projetos, Tarefas, Rotinas, Revisar, Planejar, Histórico e Ajustes.',
+      'Anotar não deixa mais nada em espera: o app guarda na hora; se errar o tipo, toque em Trocar no aviso e escolha ali mesmo.',
+      'No computador, a primeira aba mostra Hoje, a semana e o que revisar lado a lado.',
+      'A tela de Notas voltou a ter o visual certo.',
+    ],
+  },
+  {
     versao: '0.9.17',
     itens: [
       'Notas: uma aba nova. Comece uma captura com “nota” ou “anotação”, ou toque em “Guardar como nota” em Para organizar.',
