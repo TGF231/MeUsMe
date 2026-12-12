@@ -5,6 +5,10 @@
  */
 export const NOVIDADES: { versao: string; itens: string[] }[] = [
   {
+    versao: '0.9.22',
+    itens: ['Aviso de gasto e de entrada mais curto: só o valor, sem repetir o motivo.'],
+  },
+  {
     versao: '0.9.21',
     itens: [
       'Hoje em cartões: deslize para a esquerda para concluir e para a direita para deixar para amanhã. Desfazer no aviso.',
