@@ -30,6 +30,12 @@ const comMoeda: [string, Partial<Dinheiro> | null][] = [
   ['-12,90 padaria', { valor: 1290, direcao: 'saida', descricao: 'padaria' }],
   ['menos 35 reais almoço', { valor: 3500, direcao: 'saida', descricao: 'almoço' }],
   ['mais 2 mil reais tv', { valor: 200000, direcao: 'entrada', descricao: 'tv' }],
+  // Falado no começo, sem "reais": é o jeito de ditar "-20 padaria" (o ditado põe maiúscula e ponto).
+  ['menos 20 padaria', { valor: 2000, direcao: 'saida', descricao: 'padaria' }],
+  ['Menos 20 padaria.', { valor: 2000, direcao: 'saida', descricao: 'padaria' }],
+  ['mais 1500 salário', { valor: 150000, direcao: 'entrada', descricao: 'salário' }],
+  ['menos 5 kg de arroz', null],
+  ['fazer mais 3 flexões', null],
 
   // O sinal colado no número basta: sem R$, que é lento no teclado do celular.
   ['-35 almoço', { valor: 3500, direcao: 'saida', descricao: 'almoço' }],

@@ -5,6 +5,9 @@ import { limparTranscricao, reamostrar, temFala, wavDePcm } from '../src/fala.ts
 test('limpa as marcas de não-fala do Whisper e junta os espaços', () => {
   assert.equal(limparTranscricao(' [BLANK_AUDIO] comprar  pão (música) amanhã *risos* '), 'comprar pão amanhã')
   assert.equal(limparTranscricao('[BLANK_AUDIO]'), '')
+  // O ponto final que o Whisper põe numa frase só não vira parte do título.
+  assert.equal(limparTranscricao('Comprar pão.'), 'Comprar pão')
+  assert.equal(limparTranscricao('Comprar pão. Ligar para o João.'), 'Comprar pão. Ligar para o João')
 })
 
 test('WAV 16 kHz mono s16: cabeçalho RIFF e amostras limitadas a ±1', () => {

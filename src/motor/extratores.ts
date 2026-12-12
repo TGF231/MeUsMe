@@ -40,6 +40,9 @@ const COM_MOEDA = [
   // ("- 2 pães"), com unidade (-5 kg) nem seguido de outro número (+55 11 98765-4321).
   // O grupo vazio () ocupa o lugar do "mais/menos" dos outros padrões.
   new RegExp(String.raw`(?<![\wÀ-ÿ])([+-])()(${NUMERO})${MIL}(?!${UNIDADE})(?!\s+\d)(?![\wÀ-ÿ])`, 'gi'),
+  // "menos 20 padaria" falado: o "-20" do ditado. Só no começo da frase, para "fazer mais 3 flexões" seguir sendo
+  // texto; com unidade (menos 5 kg) também não. O grupo ([+-])(?!) nunca casa: ocupa o lugar do sinal colado.
+  new RegExp(String.raw`^(?:([+-])(?!))?(mais|menos)\s+(${NUMERO})${MIL}(?!${UNIDADE})(?!\s+\d)(?![\wÀ-ÿ])`, 'gi'),
 ]
 
 // Onde o campo já é de valor (lista de espera): número solto no começo ou no fim.

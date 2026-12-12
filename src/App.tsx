@@ -206,6 +206,8 @@ function CapturaRapida({ onFechar, comVoz = false, nota = false }: { onFechar: (
   const janela = useJanelaModal()
   const campo = useRef<HTMLInputElement>(null)
   const guardarFalado = (junto: string, duracaoMs: number) => {
+    // O ditado (Chrome, Whisper) fecha a frase com ponto: ele não entra no título da tarefa.
+    junto = junto.replace(/\.$/, '')
     const itens = !nota && duracaoMs >= FALA_LONGA_MS ? dividirFala(junto) : [junto]
     if (nota) guardarNota(junto, true)
     else if (itens.length > 1) void guardarVarios(itens)
