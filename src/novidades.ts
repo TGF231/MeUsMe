@@ -5,6 +5,13 @@
  */
 export const NOVIDADES: { versao: string; itens: string[] }[] = [
   {
+    versao: '0.9.23',
+    itens: [
+      'O microfone da captura já guarda: o que você falar vira tarefa na hora, em qualquer aparelho.',
+      'No computador, o ditado funciona com um modelo de voz que fica no próprio PC, sem internet. É opcional: baixe em Ajustes → Voz (cerca de 465 MB).',
+    ],
+  },
+  {
     versao: '0.9.22',
     itens: ['Aviso de gasto e de entrada mais curto: só o valor, sem repetir o motivo.'],
   },
