@@ -50,7 +50,8 @@ export function transcreverAoVivo(): { parar: () => Promise<string> } | null {
   const r = new Construtor()
   r.lang = 'pt-BR'
   r.continuous = true
-  r.interimResults = false
+  // Parciais ligados pelo mesmo motivo do ditar: o Safari do iPhone às vezes nunca entrega a frase final.
+  r.interimResults = true
   r.maxAlternatives = 1
   r.onresult = (e) => {
     atual = Array.from(e.results, (x) => x[0]?.transcript.trim() ?? '')

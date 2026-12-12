@@ -2913,7 +2913,8 @@ textarea#nota-texto {
   box-shadow: none;
   padding-left: var(--megui-esp-3);
 }
-.hoje-feito {
+.hoje-feito,
+.hoje-pagar {
   flex: none;
   margin-left: auto;
 }

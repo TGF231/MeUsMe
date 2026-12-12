@@ -62,9 +62,15 @@ export function Hoje() {
     else if (i.tipo === 'lembrete') {
       const antes = agenda.lembretes.find((l) => l.id === i.id)
       if (!antes) return
+      const trocar = (l: typeof antes) => useAgenda.setState((s) => ({ lembretes: s.lembretes.map((x) => (x.id === l.id ? l : x)) }))
+      // O que se repete pula para a próxima vez: mudar a data mudaria o dia de toda a série.
+      if (antes.repetir !== 'nunca') {
+        agenda.concluirLembrete(i.id)
+        avisar('Para a próxima vez', i.titulo, { acao: { rotulo: 'Desfazer', fazer: () => trocar(antes) } })
+        return
+      }
       const quando = new Date(antes.quando)
       quando.setFullYear(amanha.getFullYear(), amanha.getMonth(), amanha.getDate())
-      const trocar = (l: typeof antes) => useAgenda.setState((s) => ({ lembretes: s.lembretes.map((x) => (x.id === l.id ? l : x)) }))
       trocar({ ...antes, quando: quando.getTime() })
       avisar('Para amanhã', i.titulo, { acao: { rotulo: 'Desfazer', fazer: () => trocar(antes) } })
     }
@@ -134,7 +140,7 @@ export function Hoje() {
                 <li key={f.id} className="hoje-linha hoje-cartao">
                   <span className="hoje-titulo">{f.nome}</span>
                   <span className="hoje-dado">{reais(f.valor)}</span>
-                  <button type="button" className="mini-botao hoje-feito" aria-label={`Paguei ${f.nome}`} onClick={() => fin.pagarFixa(f.id)}>
+                  <button type="button" className="mini-botao hoje-pagar" aria-label={`Paguei ${f.nome}`} onClick={() => fin.pagarFixa(f.id)}>
                     Paguei
                   </button>
                 </li>
@@ -268,10 +274,16 @@ function Cartao({
     setDx(v)
   }
   const ativo = Boolean(aoConcluir || aoAdiar)
-  const soltar = () => {
-    const v = atual.current
+  // O clique que segue o deslize é engolido; se nenhum vier (o toque não gera clique depois de arrastar), a marca
+  // cai no próximo ciclo, para o próximo clique de mouse ou teclado no cartão valer.
+  const encerrar = () => {
     inicio.current = null
     mover(0)
+    if (deslizando.current) setTimeout(() => (deslizando.current = false))
+  }
+  const soltar = () => {
+    const v = atual.current
+    encerrar()
     if (v <= -LIMITE_DESLIZE) aoConcluir?.()
     else if (v >= LIMITE_DESLIZE) aoAdiar?.()
   }
@@ -298,10 +310,7 @@ function Cartao({
           mover((mx < 0 && !aoConcluir) || (mx > 0 && !aoAdiar) ? 0 : mx)
         },
         onPointerUp: soltar,
-        onPointerCancel: () => {
-          inicio.current = null
-          mover(0)
-        },
+        onPointerCancel: encerrar,
         onClickCapture: (e: { stopPropagation: () => void; preventDefault: () => void }) => {
           if (!deslizando.current) return
           deslizando.current = false
