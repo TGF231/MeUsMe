@@ -271,7 +271,7 @@ function AcoesDaCaptura({ ctx }: Readonly<{ ctx: Contexto }>) {
   )
 }
 
-function Processar({ captura }: Readonly<{ captura: Captura }>) {
+export function Processar({ captura }: Readonly<{ captura: Captura }>) {
   const s = useStore()
   const [modo, setModo] = useState<Modo>(null)
   const registrar = useMotor((m) => m.registrar)

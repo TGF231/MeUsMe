@@ -93,3 +93,12 @@ export function decidir(texto: string, agora: Date, { automatico = true, horaLem
   if (classe === 'passo' && automatico && redeCria(certeza)) return tarefa('rede')
   return certeza >= SUGERE_A_PARTIR ? { caixa: true, sugestao: classe } : { caixa: true }
 }
+
+/**
+ * Captura sem fila (docs/superpowers/specs/2026-12-12-celular-hoje-design.md): o que iria para a Caixa vira tarefa
+ * solta por palpite, com a sugestão guardada para o Trocar e para Revisar. Nada fica esperando ser organizado.
+ */
+export function semFila(d: Decisao, texto: string): { criar: Interpretacao; origem: Origem | 'palpite'; sugestao?: Classe } {
+  if ('criar' in d) return d
+  return { criar: { classe: 'passo', titulo: comMaiuscula(texto.trim()), motivo: '' }, origem: 'palpite', sugestao: d.sugestao }
+}

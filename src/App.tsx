@@ -49,6 +49,7 @@ const carregarTarefas = () => import('./screens/Tarefas')
 const Agenda = lazy(() => carregarAgenda().then((m) => ({ default: m.Agenda })))
 const Ajustes = lazy(() => carregarAjustes().then((m) => ({ default: m.Ajustes })))
 const Caixa = lazy(() => carregarCaixa().then((m) => ({ default: m.Caixa })))
+const Trocar = lazy(() => import('./components/Trocar').then((m) => ({ default: m.Trocar })))
 const Financas = lazy(() => carregarFinancas().then((m) => ({ default: m.Financas })))
 const Historico = lazy(() => carregarHistorico().then((m) => ({ default: m.Historico })))
 const Notas = lazy(() => carregarNotas().then((m) => ({ default: m.Notas })))
@@ -319,6 +320,7 @@ function estadoDaSincronizacao(s: StatusSync): { estado: string; situacao: 'ok' 
 export default function App() {
   const aba = useNavegacao((n) => n.aba)
   const setAba = useNavegacao((n) => n.ir)
+  const trocando = useNavegacao((n) => n.trocando)
   const introducaoVista = useConfig((c) => c.introducaoVista)
   const desligados = useConfig((c) => c.modulosDesligados)
   const abas = abasVisiveis(desligados)
@@ -435,8 +437,7 @@ export default function App() {
       if (!e || !url) return
       recebidas.add(url)
       if (e.texto) {
-        useStore.getState().capturar(e.texto)
-        useAvisos.getState().mostrar('Ficou em espera', e.texto.length > 80 ? `${e.texto.slice(0, 80)}…` : e.texto)
+        void organizar(e.texto)
       }
       if (e.voz || e.abrir) {
         setComVoz(Boolean(e.voz))
@@ -538,6 +539,11 @@ export default function App() {
     <>
       {buscando !== false && <Busca inicial={buscando} onFechar={() => (setBuscando(false), setBuscas((n) => n + 1))} />}
       {novidades && <OQueMudou onFechar={() => setNovidades(false)} />}
+      {trocando && (
+        <Suspense fallback={null}>
+          <Trocar />
+        </Suspense>
+      )}
       {capturando && <CapturaRapida comVoz={comVoz} nota={paraNota} onFechar={() => (setCapturando(false), setComVoz(false), setParaNota(false))} />}
     </>
   )

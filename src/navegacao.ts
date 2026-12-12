@@ -3,13 +3,20 @@ import { create } from 'zustand'
 export type Aba = 'agora' | 'planejar' | 'agenda' | 'caixa' | 'tarefas' | 'rotinas' | 'notas' | 'financas' | 'projetos' | 'historico' | 'ajustes'
 
 /** Aba aberta (não persiste: o app sempre abre em Agora). Telas usam `ir` para levar a outra aba. */
-export const useNavegacao = create<{ aba: Aba; projetoAberto: string | null; ir: (aba: Aba, projetoId?: string) => void }>()(
-  (set) => ({
-    aba: 'agora',
-    projetoAberto: null,
-    ir: (aba, projetoId) => set({ aba, projetoAberto: projetoId ?? null }),
-  }),
-)
+export const useNavegacao = create<{
+  aba: Aba
+  projetoAberto: string | null
+  ir: (aba: Aba, projetoId?: string) => void
+  /** Captura sendo trocada de tipo na janela por cima da tela (src/components/Trocar.tsx). */
+  trocando: string | null
+  trocar: (capturaId: string | null) => void
+}>()((set) => ({
+  aba: 'agora',
+  projetoAberto: null,
+  ir: (aba, projetoId) => set({ aba, projetoAberto: projetoId ?? null }),
+  trocando: null,
+  trocar: (trocando) => set({ trocando }),
+}))
 
 /**
  * As abas de verdade são quatro: Em ação, Em espera, Notas e Finanças (mais Ajustes). Agenda e Histórico abrem dentro de Em
