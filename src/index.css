@@ -2692,7 +2692,8 @@ textarea#nota-texto {
   background: var(--acento-linha);
   width: var(--megui-esp-2);
   height: var(--megui-esp-2);
-  margin-inline: var(--megui-esp-2);
+  /* Só o vão da linha dos dois lados: com margem própria, o ponto ficava solto entre a hora e o título. */
+  margin-right: calc(-1 * var(--megui-esp-1));
 }
 .hoje-titulo {
   flex: 1;
