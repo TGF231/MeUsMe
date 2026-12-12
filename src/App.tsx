@@ -200,7 +200,6 @@ function guardarNota(texto: string, falado: boolean) {
 /** A partir desta duração, o que foi falado é quebrado em várias capturas, uma por assunto. */
 const FALA_LONGA_MS = 10_000
 
-
 function CapturaRapida({ onFechar, comVoz = false, nota = false }: { onFechar: () => void; comVoz?: boolean; nota?: boolean }) {
   const [texto, setTexto] = useState('')
   const [exemplo] = useState(() => EXEMPLOS_DE_CAMPO[Math.floor(Math.random() * EXEMPLOS_DE_CAMPO.length)])

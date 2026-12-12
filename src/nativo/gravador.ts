@@ -8,6 +8,8 @@ const ESPERA_FALA_S = 8
 const MAXIMO_S = 60
 /** Volume (RMS) a partir do qual um trecho conta como fala. */
 const LIMIAR_FALA = 0.015
+/** Sem nenhum som chegando nesse tempo, o microfone não está entregando áudio. */
+const SEM_AUDIO_S = 2
 
 let pararAgora: (() => void) | null = null
 
@@ -26,6 +28,8 @@ export async function gravarFala(): Promise<Float32Array> {
   } catch {
     ctx = new AudioContext()
   }
+  // O Chromium pode criar o contexto suspenso (sem gesto recente); sem isso nenhum trecho chega e a gravação não acaba.
+  await ctx.resume().catch(() => undefined)
   const fonte = ctx.createMediaStreamSource(fluxo)
   // ScriptProcessor é antigo, mas funciona no WebView2 sem arquivo de worklet à parte.
   const no = ctx.createScriptProcessor(4096, 1, 1)
@@ -34,24 +38,42 @@ export async function gravarFala(): Promise<Float32Array> {
   let silencio = 0
   let total = 0
 
-  return new Promise((resolve) => {
-    const terminar = () => {
+  return new Promise((resolve, reject) => {
+    let feito = false
+    let chegou = false
+    // Relógio de parede: os limites valem mesmo se o áudio parar de chegar.
+    const teto = setTimeout(() => terminar(), MAXIMO_S * 1000)
+    const vigia = setTimeout(() => {
+      if (chegou) return
+      encerrar()
+      reject(new Error('sem-audio'))
+    }, SEM_AUDIO_S * 1000)
+    const encerrar = () => {
+      feito = true
+      clearTimeout(teto)
+      clearTimeout(vigia)
       pararAgora = null
       no.disconnect()
       fonte.disconnect()
       fluxo.getTracks().forEach((t) => t.stop())
+      void ctx.close().catch(() => undefined)
+    }
+    const terminar = () => {
+      if (feito) return
+      const taxa = ctx.sampleRate
+      encerrar()
       const juntas = new Float32Array(pedacos.reduce((n, p) => n + p.length, 0))
       let pos = 0
       for (const p of pedacos) {
         juntas.set(p, pos)
         pos += p.length
       }
-      const taxa = ctx.sampleRate
-      void ctx.close()
       resolve(reamostrar(juntas, taxa, TAXA_WHISPER))
     }
     pararAgora = terminar
     no.onaudioprocess = (e) => {
+      if (feito) return
+      chegou = true
       const dado = new Float32Array(e.inputBuffer.getChannelData(0))
       pedacos.push(dado)
       const dur = dado.length / ctx.sampleRate

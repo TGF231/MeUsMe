@@ -131,16 +131,24 @@ export async function ditar(aoTranscrever?: () => void): Promise<string | null> 
     // App Windows: grava aqui e transcreve com o Whisper local (modelo baixado em Ajustes → Voz).
     const { pronto } = await invoke<{ pronto: boolean }>('voz_estado')
     if (!pronto) throw new ErroDeVoz(ERRO_DO_WINDOWS['sem-modelo'])
+    // O modelo começa a carregar enquanto a pessoa fala: o primeiro ditado não espera o servidor depois.
+    void invoke('voz_preparar')
     let amostras: Float32Array
     try {
       amostras = await gravarFala()
-    } catch {
-      throw new ErroDeVoz('Sem acesso ao microfone. Confira em Configurações → Privacidade → Microfone.')
+    } catch (e) {
+      const semPermissao = e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'NotFoundError')
+      throw new ErroDeVoz(
+        semPermissao
+          ? 'Sem acesso ao microfone. Confira em Configurações → Privacidade → Microfone.'
+          : 'O microfone não entregou som. Confira se ele está ligado e tente de novo.',
+      )
     }
     if (!temFala(amostras, TAXA_WHISPER)) return null
     aoTranscrever?.()
     try {
-      return limparTranscricao(await invoke<string>('ditar_wav', { wav: Array.from(wavDePcm(amostras, TAXA_WHISPER)) })) || null
+      // Bytes crus, sem virar uma lista de números no JSON (60 s de áudio seriam ~7 MB de texto).
+      return limparTranscricao(await invoke<string>('ditar_wav', wavDePcm(amostras, TAXA_WHISPER))) || null
     } catch (e) {
       throw new ErroDeVoz(ERRO_DO_WINDOWS[String(e)] ?? 'O ditado falhou. Tente de novo.')
     }

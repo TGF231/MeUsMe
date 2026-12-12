@@ -28,11 +28,19 @@ export function AjusteVoz() {
     if (!ehDesktop()) return
     atualizar()
     const parar = listen<{ feito: number; total: number }>('voz-progresso', (e) => setProgresso(e.payload))
-    return () => void parar.then((p) => p())
+    // O fim vem por evento (e não só pela resposta do baixar): vale também para quem voltou a Ajustes no meio.
+    const fim = listen('voz-fim', () => {
+      setProgresso(null)
+      atualizar()
+    })
+    return () => {
+      void parar.then((p) => p())
+      void fim.then((p) => p())
+    }
   }, [])
 
   if (!ehDesktop() || !estado) return null
-  const baixando = estado.baixando || progresso !== null
+  const baixando = estado.baixando
 
   const baixar = async () => {
     setMensagem('')
@@ -44,7 +52,6 @@ export function AjusteVoz() {
     } catch (e) {
       if (String(e) !== 'cancelado') setMensagem(ERRO[String(e)] ?? 'O download falhou. Tente de novo.')
     } finally {
-      setProgresso(null)
       atualizar()
     }
   }
@@ -56,19 +63,22 @@ export function AjusteVoz() {
         O microfone da captura transcreve neste computador com um modelo de voz que fica aqui, sem mandar o áudio para lugar nenhum. O modelo é
         opcional e ocupa cerca de 465 MB.
       </p>
-      {estado.pronto && !baixando && (
-        <>
-          <p className="motivo">Modelo de voz instalado ({MB(estado.bytes)}).</p>
-          <button
-            onClick={async () => {
+      {estado.pronto && !baixando && <p className="motivo">Modelo de voz instalado ({MB(estado.bytes)}).</p>}
+      {/* Remover aparece sempre que há algo no disco, até um download que parou pela metade. */}
+      {estado.bytes > 0 && !baixando && (
+        <button
+          onClick={async () => {
+            try {
               await invoke('voz_remover')
               setMensagem('Modelo removido. O espaço foi liberado.')
-              atualizar()
-            }}
-          >
-            Remover o modelo de voz
-          </button>
-        </>
+            } catch {
+              setMensagem('Não deu para remover agora. Feche e abra o MeUsMe e tente de novo.')
+            }
+            atualizar()
+          }}
+        >
+          Remover o modelo de voz
+        </button>
       )}
       {!estado.pronto && !baixando && <button onClick={baixar}>Baixar o modelo de voz (465 MB)</button>}
       {baixando && (

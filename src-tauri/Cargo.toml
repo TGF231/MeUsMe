@@ -35,6 +35,9 @@ windows = { version = "0.62", features = [
   "Win32_Storage_FileSystem",
   "Win32_System_SystemInformation",
   "Win32_System_Threading",
+  # Job Object: o whisper-server morre junto com o app, mesmo se ele cair (voz.rs).
+  "Win32_System_JobObjects",
+  "Win32_Security",
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_UI_WindowsAndMessaging",
 ] }
