@@ -13,7 +13,6 @@ export function BotaoVoz({ onTexto, iniciar = false }: { onTexto: (texto: string
   const jaIniciou = useRef(false)
 
   const ouvir = async () => {
-    if (como === 'windows') return setAviso('No Windows, clique no campo e aperte Win + H para ditar.')
     setAviso(null)
     setOuvindo(true)
     const comeco = Date.now()

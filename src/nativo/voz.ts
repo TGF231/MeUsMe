@@ -1,10 +1,12 @@
 import { SpeechRecognition } from '@capacitor-community/speech-recognition'
+import { invoke } from '@tauri-apps/api/core'
 import { ehDesktop, ehNativo } from './plataforma.ts'
 
 /**
  * Ditado. No Android usa o reconhecimento de voz do sistema (diálogo do Google; em alguns aparelhos
  * o áudio é processado no servidor dele). No navegador usa a Web Speech API, quando existe.
- * O WebView2 do Windows não tem reconhecimento de voz: lá o caminho é o Win+H do próprio sistema.
+ * O WebView2 do Windows não tem reconhecimento de voz: lá o app pede ao reconhecimento de voz do próprio Windows
+ * (src-tauri/src/voz.rs).
  */
 export type ComoDitar = 'nativo' | 'navegador' | 'windows' | null
 
@@ -115,8 +117,24 @@ const mensagemDeErro = (erro: string) => {
 /** Erro com texto pronto para mostrar. */
 export class ErroDeVoz extends Error {}
 
+/** Código de erro do ditado do Windows (voz.rs) em frase. */
+const ERRO_DO_WINDOWS: Record<string, string> = {
+  privacidade: 'O Windows não liberou o ditado. Ligue “Reconhecimento de fala online” em Configurações → Privacidade → Fala.',
+  idioma: 'Falta o pacote de fala em português. Instale em Configurações → Hora e idioma → Fala.',
+  microfone: 'O Windows não achou um microfone.',
+  rede: 'O ditado do Windows precisa de internet.',
+  indisponivel: 'Este Windows não tem reconhecimento de voz.',
+}
+
 /** Ouve uma frase e devolve o texto, ou null se nada foi entendido. */
 export async function ditar(): Promise<string | null> {
+  if (ehDesktop()) {
+    try {
+      return (await invoke<string>('ditar_windows')).trim() || null
+    } catch (e) {
+      throw new ErroDeVoz(ERRO_DO_WINDOWS[String(e)] ?? 'O ditado falhou. Tente de novo.')
+    }
+  }
   if (ehNativo()) {
     if (!(await SpeechRecognition.available()).available)
       throw new ErroDeVoz('Este aparelho não tem reconhecimento de voz. O microfone do teclado também funciona.')

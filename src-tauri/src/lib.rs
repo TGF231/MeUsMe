@@ -1,5 +1,6 @@
 mod backup;
 mod uso;
+mod voz;
 
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -62,7 +63,7 @@ pub fn run() {
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![atalho_atual, uso::uso_de_apps, backup::salvar_backup])
+        .invoke_handler(tauri::generate_handler![atalho_atual, uso::uso_de_apps, backup::salvar_backup, voz::ditar_windows])
         .setup(|app| {
             let atalhos = app.global_shortcut();
             let usado = if atalhos.register(ATALHO_PREFERIDO).is_ok() {
