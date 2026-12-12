@@ -5,6 +5,10 @@
  */
 export const NOVIDADES: { versao: string; itens: string[] }[] = [
   {
+    versao: '0.9.24',
+    itens: ['Falando “menos 20 padaria” vira gasto, sem precisar dizer “reais”. O ponto final do ditado não entra mais no título.'],
+  },
+  {
     versao: '0.9.23',
     itens: [
       'O microfone da captura já guarda: o que você falar vira tarefa na hora, em qualquer aparelho.',
