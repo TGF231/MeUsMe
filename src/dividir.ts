@@ -15,3 +15,19 @@ export function dividirEmItens(texto: string): string[] {
   const itens = linhas.length > 1 ? linhas : (linhas[0] ?? '').split(/(?<=[.!?])\s+(?=[A-ZÀ-Ú0-9])/).map((f) => f.trim())
   return itens.filter(Boolean).slice(0, MAX_ITENS)
 }
+
+/**
+ * Fala longa (áudio de 10 s ou mais na captura): o ditado quase nunca põe pontuação, então além das frases o texto é
+ * cortado nos conectores com que se passa de um assunto a outro ("depois", "também", "além disso", "outra coisa").
+ * Sem conector nem frase, fica um item só.
+ */
+const CONECTOR = /\s*,?\s*(?<=^|\s|,)(?:e depois|depois disso|depois|e também|também|além disso|e aí|outra coisa|e mais)(?=\s|,|$)\s*,?\s*/i
+
+export function dividirFala(texto: string): string[] {
+  const frases = dividirEmItens(texto)
+  return frases
+    .flatMap((f) => f.split(new RegExp(CONECTOR.source, 'gi')))
+    .map((p) => p.trim())
+    .filter((p) => p.length > 1)
+    .slice(0, MAX_ITENS)
+}
