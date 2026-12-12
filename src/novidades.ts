@@ -5,6 +5,16 @@
  */
 export const NOVIDADES: { versao: string; itens: string[] }[] = [
   {
+    versao: '0.9.21',
+    itens: [
+      'Hoje em cartões: deslize para a esquerda para concluir e para a direita para deixar para amanhã. Desfazer no aviso.',
+      'Urgente aparece em destaque no cartão; o resto dos detalhes saiu para a tela ficar mais limpa.',
+      'No celular, o aviso aparece no lugar do cabeçalho e não cobre mais as tarefas.',
+      'Ditado no celular guarda na hora. Falou por 10 segundos ou mais, cada assunto vira uma anotação.',
+      'Ditado no iPhone (Safari) mais confiável, com uma explicação quando o aparelho não libera.',
+    ],
+  },
+  {
     versao: '0.9.20',
     itens: ['No computador, passar o mouse ao lado do nome de um campo não acende mais o campo.'],
   },
