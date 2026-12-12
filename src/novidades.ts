@@ -5,6 +5,15 @@
  */
 export const NOVIDADES: { versao: string; itens: string[] }[] = [
   {
+    versao: '0.9.19',
+    itens: [
+      'Compromissos e tarefas urgentes ficam em destaque em Hoje. Escreva “urgente” no começo ou no fim da anotação para marcar.',
+      'Começar agora, na captura: a anotação vira tarefa urgente e o foco abre na hora. Classificar fica para depois, em Revisar.',
+      'Ao concluir ou pausar o foco, o app volta para Hoje. No computador, Hoje fica no centro, com a semana e o que revisar em volta.',
+      'Ditado: aparece “Ouvindo…” enquanto você fala, e o texto entra no campo para conferir antes de guardar.',
+    ],
+  },
+  {
     versao: '0.9.18',
     itens: [
       'O app abre em Hoje: o dia inteiro numa tela, com compromissos, lembretes, contas que vencem e as tarefas já encaixadas nos horários livres.',
