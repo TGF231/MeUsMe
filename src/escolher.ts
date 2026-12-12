@@ -85,6 +85,8 @@ export function escolherPasso(
 
   if (candidatos.length === 0) return null
 
+  // Um relógio só para a ordenação toda: lido a cada comparação, o milissegundo que vira no meio desempata ao acaso.
+  const agora = Date.now()
   const pontuar = (c: Omit<Escolha, 'acimaDaEnergia'>) =>
     (c.projeto?.id === focoId ? 1000 : 0) +
     pesoDoPrazo(c.passo, dia) +
@@ -92,7 +94,7 @@ export function escolherPasso(
     // 100/restantes: projeto com até 4 passos restantes supera tarefa solta (25).
     (c.projeto ? 100 / c.restantes : 25) +
     // Bônus por idade (até 30) para itens antigos não ficarem sem ser escolhidos.
-    Math.min(30, (Date.now() - c.passo.criadoEm) / 86_400_000)
+    Math.min(30, (agora - c.passo.criadoEm) / 86_400_000)
 
   const ordenados = [...candidatos].sort((a, b) => pontuar(b) - pontuar(a))
   const cabe = ordenados.find((c) => c.passo.energia <= energia)
