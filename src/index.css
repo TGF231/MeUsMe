@@ -2744,9 +2744,28 @@ textarea#nota-texto {
 }
 :root[data-layout='janela'] .hoje-central {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 1fr);
   gap: var(--megui-esp-6);
   align-items: start;
+}
+/* Hoje no centro e em destaque; Semana à esquerda e Revisar à direita, em volta. A ordem no código continua
+   Hoje primeiro, para o leitor de tela e o Tab chegarem nele antes. */
+:root[data-layout='janela'] .hoje-central > .hoje {
+  order: 2;
+  padding: var(--megui-esp-6);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  box-shadow: var(--sombra-elevada);
+}
+:root[data-layout='janela'] .hoje-central > .hoje-coluna:nth-of-type(2) {
+  order: 1;
+}
+:root[data-layout='janela'] .hoje-central > .hoje-coluna:nth-of-type(3) {
+  order: 3;
+}
+:root[data-layout='janela'] .hoje-central > .hoje-coluna {
+  color: var(--suave);
 }
 :root[data-layout='janela'] .hoje-coluna.so-janela {
   display: flex;

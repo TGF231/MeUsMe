@@ -279,6 +279,7 @@ export default function App() {
   const aba = useNavegacao((n) => n.aba)
   const setAba = useNavegacao((n) => n.ir)
   const trocando = useNavegacao((n) => n.trocando)
+  const emFoco = useStore((s) => s.sessoes.some((x) => !x.fim))
   const introducaoVista = useConfig((c) => c.introducaoVista)
   const desligados = useConfig((c) => c.modulosDesligados)
   const abas = abasVisiveis(desligados)
@@ -436,6 +437,12 @@ export default function App() {
   useEffect(() => {
     if (desligados.includes(aba)) setAba('hoje')
   }, [aba, desligados, setAba])
+
+  // O foco existe enquanto uma tarefa está em andamento: concluída ou pausada, volta para Hoje, no celular e no
+  // computador, para a tela inicial ser sempre a mesma.
+  useEffect(() => {
+    if (aba === 'agora' && !emFoco) setAba('hoje')
+  }, [aba, emFoco, setAba])
 
   // Botão + e "Capturar": na aba Notas, quem toca quer anotar, então a captura já abre como nota.
   const abrirCaptura = () => {
