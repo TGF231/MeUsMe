@@ -7,7 +7,7 @@ import { useStore } from '../store'
 import { useAgenda } from '../stores/agenda'
 import { useConfig } from '../stores/config'
 import { useFinancas } from '../stores/financas'
-import { dataCurta, hora, nomeDoDia, reais } from '../util'
+import { dataCurta, dataISO, hora, inicioDoDia, nomeDoDia, reais } from '../util'
 
 /**
  * Hoje de relance (docs/superpowers/specs/2026-12-12-celular-hoje-design.md): o dia inteiro numa tela, sem abrir
@@ -132,7 +132,7 @@ export function Hoje() {
       {/* Computador: a central (docs/superpowers/specs/2026-12-12-celular-hoje-design.md). No celular, só hoje. */}
       <div className="hoje-coluna so-janela">
         <h2 className="rotulo">Semana</h2>
-        <Semana agora={agora} />
+        <Semana agora={agora} semAgenda={semAgenda} />
       </div>
       <div className="hoje-coluna so-janela">
         <h2 className="rotulo">Revisar</h2>
@@ -152,7 +152,13 @@ function Linha({
 }: Readonly<{ item: ItemHoje; onConcluir: (i: ItemHoje) => void; onFocar: (id: string) => void; comoItem?: boolean }>) {
   const minutos = 'fim' in item ? Math.round((item.fim - item.inicio) / 60_000) : 0
   const dado =
-    item.tipo === 'passo' ? [item.encaixado && 'encaixado', item.revisar && 'palpite', `${minutos} min`].filter(Boolean).join(' · ') : item.tipo === 'evento' ? `até ${hora(item.fim)}` : ''
+    item.tipo === 'passo'
+      ? [item.encaixado && 'encaixado', item.revisar && 'palpite', `${minutos} min`].filter(Boolean).join(' · ')
+      : item.tipo === 'evento'
+        ? `até ${hora(item.fim)}`
+        : item.inicio < inicioDoDia()
+          ? `desde ${dataCurta(dataISO(item.inicio))}`
+          : ''
   const conteudo = (
     <>
       <span className="hoje-hora">{hora(item.inicio)}</span>
@@ -184,10 +190,14 @@ function Linha({
 }
 
 /** Os próximos sete dias, só leitura: compromissos, lembretes e prazos por dia. */
-function Semana({ agora }: Readonly<{ agora: number }>) {
+function Semana({ agora, semAgenda }: Readonly<{ agora: number; semAgenda: boolean }>) {
   const { passos } = useStore()
   const { eventos, lembretes } = useAgenda()
-  const semana = useMemo(() => montarSemana({ passos, eventos, lembretes }, agora), [passos, eventos, lembretes, agora])
+  // Agenda desligada em Ajustes: a semana mostra só os prazos das tarefas.
+  const semana = useMemo(
+    () => montarSemana({ passos, eventos: semAgenda ? [] : eventos, lembretes: semAgenda ? [] : lembretes }, agora),
+    [passos, eventos, lembretes, semAgenda, agora],
+  )
   return (
     <div className="semana-lista">
       {semana.map((d) => (

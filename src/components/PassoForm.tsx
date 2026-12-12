@@ -201,8 +201,8 @@ export function CamposDeData({
         <option value="casa">Em casa</option>
       </select>
       <p className="motivo">
-        O prazo ajuda Em ação a escolher; se passar, o app sugere uma nova data, sem cobrança. Um passo que se repete volta sozinho depois de feito,
-        e só aparece em Em ação na data seguinte. Com lugar, o passo espera você dizer em Em ação que está lá.
+        O prazo ajuda o app a encaixar a tarefa no dia; se passar, o app sugere uma nova data, sem cobrança. Um passo que se repete volta sozinho depois de feito,
+        e só aparece em Hoje na data seguinte. Com lugar, o passo espera você dizer no foco que está lá.
       </p>
     </details>
   )

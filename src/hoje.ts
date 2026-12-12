@@ -67,7 +67,8 @@ export function montarHoje(d: Dados, agora: number, ate = inicioDoDia(agora) + F
     .filter((i): i is ItemHoje => i !== null)
 
   const lembretes: ItemHoje[] = d.lembretes
-    .filter((l) => !l.concluido && l.quando >= comeco && l.quando < fim)
+    // Lembrete só sai quando é concluído: o de ontem (ou de mais cedo) que ficou para trás continua pendente.
+    .filter((l) => !l.concluido && l.quando < fim)
     .map((l) => ({ tipo: 'lembrete', id: l.id, titulo: l.texto, inicio: l.quando }))
 
   // Tarefas sem horário: prazo de hoje ou vencido primeiro, depois a ordem de cada uma.
@@ -91,7 +92,7 @@ export function montarHoje(d: Dados, agora: number, ate = inicioDoDia(agora) + F
   const todos = [...marcados, ...lembretes, ...encaixados].sort((a, b) => a.inicio - b.inicio)
   // Em andamento é só o que foi marcado: uma tarefa encaixada para agora é sugestão, e fica na lista.
   const emAndamento = todos.find((i) => i.tipo !== 'lembrete' && !(i.tipo === 'passo' && i.encaixado) && i.inicio <= agora && fimDe(i) > agora) ?? null
-  const passados = todos.filter((i) => i !== emAndamento && fimDe(i) <= agora && !(i.tipo === 'lembrete' && i.inicio === agora))
+  const passados = todos.filter((i) => i !== emAndamento && i.tipo !== 'lembrete' && fimDe(i) <= agora)
   const proximos = todos.filter((i) => i !== emAndamento && !passados.includes(i))
 
   const mes = dia.slice(0, 7)

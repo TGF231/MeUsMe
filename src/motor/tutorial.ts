@@ -49,13 +49,13 @@ export const TUTORIAL: TelaTutorial[] = [
     exemplos: [{ texto: 'nota: senha do wi-fi é 1234', resultado: 'Nota guardada em Notas', espera: null, nota: 'Senha do wi-fi é 1234' }],
   },
   {
-    titulo: 'O resto fica em espera',
-    texto: 'Sem essas marcas, o app tenta entender pelo jeito da frase. Sem certeza, deixa em espera, já com o tipo provável na frente.',
-    exemplos: [{ texto: 'ver aquele negócio do carro', resultado: 'Fica em espera, ou vira tarefa se o app tiver certeza', espera: null }],
+    titulo: 'O resto vira tarefa por palpite',
+    texto: 'Sem essas marcas, o app tenta entender pelo jeito da frase. Sem certeza, vira tarefa com a marca de palpite, e o tipo provável fica guardado para o Trocar.',
+    exemplos: [{ texto: 'ver aquele negócio do carro', resultado: 'Vira tarefa, por palpite se o app não tiver certeza', espera: null }],
   },
 ]
 
-export const ERROU = 'Errou? Toque em Desfazer: o texto volta a ficar em espera.'
+export const ERROU = 'Errou? Toque em Trocar no aviso e escolha o tipo certo, ali mesmo.'
 
 /** Um exemplo por regra, para o campo de captura ir lembrando o tutorial. */
 export const EXEMPLOS_DE_CAMPO = TUTORIAL.slice(0, 3).flatMap((t) => t.exemplos.map((e) => e.texto))

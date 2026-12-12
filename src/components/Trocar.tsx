@@ -18,6 +18,8 @@ export function Trocar() {
     return null
   }
   const fechar = () => {
+    // Recado de voz: fechar não converte nem apaga a gravação; ele continua em Revisar.
+    if (captura.audio) return useNavegacao.getState().trocar(null)
     const s = useStore.getState()
     const passo = s.criarPasso(null, comMaiuscula(captura.texto), 3)
     s.atualizarPasso(passo, { revisar: { sugestao: captura.sugestao } })

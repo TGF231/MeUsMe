@@ -172,15 +172,15 @@ function Avisos() {
   )
 }
 
-/** Ctrl+Z fora de um campo de texto: a ação do aviso mais recente (o Desfazer do motor), sem caçar o botão. */
+/** Ctrl+Z fora de um campo de texto: desfaz o que o aviso mais recente anunciou (a captura, um apagar), sem caçar o botão. */
 function desfazerUltimoAviso(e: KeyboardEvent) {
   const alvo = e.target instanceof Element ? e.target : null
   if (!e.ctrlKey || e.key.toLowerCase() !== 'z' || alvo?.closest('input, textarea, select, [contenteditable]')) return
   const { avisos, fechar } = useAvisos.getState()
-  const ultimo = avisos.findLast((a) => a.acao?.rotulo === 'Desfazer')
+  const ultimo = avisos.findLast((a) => a.desfazer || a.acao?.rotulo === 'Desfazer')
   if (!ultimo) return
   e.preventDefault()
-  ultimo.acao!.fazer()
+  ;(ultimo.desfazer ?? ultimo.acao!.fazer)()
   fechar(ultimo.id)
 }
 

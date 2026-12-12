@@ -112,3 +112,11 @@ test('semana: sete dias a partir de amanhã, com compromissos, lembretes e prazo
   assert.deepEqual(s[1].itens.map((i) => i.titulo), ['dentista'])
   assert.ok(s.every((d) => !d.itens.some((i) => i.titulo === 'hoje')))
 })
+
+test('lembrete não concluído continua pendente: o de ontem e o de mais cedo hoje aparecem antes dos próximos', () => {
+  const lembretes = [lembrete('ontem', as(-15)), lembrete('cedo', as(8)), lembrete('tarde', as(16))]
+  const h = montarHoje({ ...vazio, lembretes }, as(9))
+  assert.deepEqual(h.proximos.map((i) => i.id), ['ontem', 'cedo', 'tarde'])
+  assert.equal(h.passados.length, 0)
+  assert.equal(h.pendentes, 3)
+})
