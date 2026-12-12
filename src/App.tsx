@@ -9,7 +9,7 @@ import { Introducao } from './components/Introducao'
 import { LimiteDeErro } from './components/LimiteDeErro'
 import { useGravacao } from './armazenamento'
 import { usoDoArmazenamento } from './erros'
-import { organizar } from './motor/executar'
+import { comecarAgora, organizar } from './motor/executar'
 import { EXEMPLOS_DE_CAMPO } from './motor/tutorial'
 import { lerEntrada } from './entrada'
 import { ABA_DA_TELA, useNavegacao, type Aba } from './navegacao'
@@ -243,20 +243,43 @@ function CapturaRapida({ onFechar, comVoz = false, nota = false }: { onFechar: (
               placeholder={nota ? 'Ex.: senha do wi-fi da sala 3' : `Ex.: ${exemplo}`}
               aria-label={nota ? 'O que anotar?' : 'O que está na sua cabeça?'}
             />
-            {/* Falou, guardou: o ditado passa pelo motor na hora, junto do que já estava escrito. */}
+            {/*
+              O que foi falado entra no campo, para ver o que o app ouviu antes de guardar ou começar. Só o atalho
+              "Capturar por voz" (sem tela na mão) guarda direto: falou, guardou.
+            */}
             <BotaoVoz
               iniciar={comVoz}
               onTexto={(falado) => {
                 const junto = [texto.trim(), falado].filter(Boolean).join(' ')
+                if (!comVoz) {
+                  setTexto(junto)
+                  campo.current?.focus()
+                  return
+                }
                 if (nota) guardarNota(junto, true)
                 else void organizar(junto, true)
                 onFechar()
               }}
             />
           </div>
-          <Botao variante="acento" type="submit">
-            Guardar
-          </Botao>
+          <div className="linha captura-acoes">
+            <Botao variante="acento" type="submit">
+              Guardar
+            </Botao>
+            {/* Urgente: vira tarefa e o foco abre nela agora; classificar fica para Revisar. */}
+            {!nota && (
+              <Botao
+                type="button"
+                disabled={!texto.trim()}
+                onClick={() => {
+                  void comecarAgora(texto)
+                  onFechar()
+                }}
+              >
+                Começar agora
+              </Botao>
+            )}
+          </div>
         </form>
       </Dialogo>
       {/* Tocar fora fecha: um botão de verdade cobrindo o fundo, como no tutorial (ComoEscrever). */}

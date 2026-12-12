@@ -120,3 +120,10 @@ test('lembrete não concluído continua pendente: o de ontem e o de mais cedo ho
   assert.equal(h.passados.length, 0)
   assert.equal(h.pendentes, 3)
 })
+
+test('tarefa urgente vai para a frente do encaixe e leva a marca; prazo vencido também conta como urgente', () => {
+  const passos = [passo('a', 0), passo('agora', 9, { urgente: true }), passo('vencida', 5, { prazo: dataISO(DIA - 24 * H) })]
+  const h = montarHoje({ ...vazio, passos }, as(9))
+  assert.deepEqual(h.proximos.map((i) => i.id), ['agora', 'vencida', 'a'])
+  assert.deepEqual(h.proximos.map((i) => i.tipo === 'passo' && i.urgente), [true, true, false])
+})

@@ -9,7 +9,7 @@ import { useNavegacao } from '../navegacao'
 import { dataISO, hora, reais } from '../util'
 import { carregarRede } from './carregar'
 import { trocarSe } from './trocar'
-import { decidir, semFila, type Decisao, type MotorRede, type Origem } from './interpretar'
+import { decidir, lerUrgencia, semFila, type Decisao, type MotorRede, type Origem } from './interpretar'
 import { comCamadaPessoal, memoriaDe } from './pessoal'
 import type { Classe, Interpretacao } from './regras'
 
@@ -27,7 +27,7 @@ export function quandoPorExtenso(t: number, agora = Date.now()) {
 }
 
 /** Cria o item e devolve a função que o apaga; null se não houver como criar. `revisar` marca a tarefa feita por palpite. */
-function criar(r: Interpretacao, revisar?: { sugestao?: Classe }): Criado | null {
+function criar(r: Interpretacao, revisar?: { sugestao?: Classe }, urgente = false): Criado | null {
   if (r.classe === 'compromisso' && r.quando) {
     const agenda = useAgenda.getState()
     const id = agenda.criarEvento({ titulo: r.titulo, inicio: r.quando, fim: r.fim ?? r.quando + DURACAO_COMPROMISSO, origem: 'local' })
@@ -39,7 +39,7 @@ function criar(r: Interpretacao, revisar?: { sugestao?: Classe }): Criado | null
   }
   if (r.classe === 'passo') {
     const id = useStore.getState().criarPasso(r.projeto?.id ?? null, r.titulo, ENERGIA_MEDIA)
-    if (revisar) useStore.getState().atualizarPasso(id, { revisar })
+    if (revisar || urgente) useStore.getState().atualizarPasso(id, { ...(revisar && { revisar }), ...(urgente && { urgente }) })
     return { desfazer: () => useStore.getState().removerPasso(id), existe: () => useStore.getState().passos.some((p) => p.id === id) }
   }
   const f = useFinancas.getState()
@@ -129,16 +129,16 @@ export function trocarItem(texto: string, sugestao: Classe | undefined, criado: 
 }
 
 /** Cria o que o motor decidiu ou, sem decisão, uma tarefa por palpite. Nunca deixa o texto numa fila. */
-function criarSemFila(t: string, d: Decisao) {
+function criarSemFila(t: string, d: Decisao, urgente = false) {
   const { criar: r, origem, sugestao } = semFila(d, t)
   if (origem !== 'palpite') {
-    const criado = criar(r)
+    const criado = criar(r, undefined, urgente)
     if (criado) return { r, origem, criado, sugestao: r.classe as Classe | undefined }
   }
   // Palpite, ou um tipo que não deu para criar (gasto sem conta): tarefa marcada para revisar.
   const tarefa: Interpretacao = { classe: 'passo', titulo: comMaiuscula(t), motivo: '' }
   const marca = origem === 'palpite' ? sugestao : r.classe
-  return { r: tarefa, origem: 'palpite' as const, criado: criar(tarefa, { sugestao: marca })!, sugestao: marca }
+  return { r: tarefa, origem: 'palpite' as const, criado: criar(tarefa, { sugestao: marca }, urgente)!, sugestao: marca }
 }
 
 /**
@@ -160,15 +160,34 @@ export async function organizar(texto: string, falado = false) {
       desfazer: () => useNotas.getState().remover(id),
     })
   }
-  const { r, origem, criado, sugestao } = criarSemFila(t, decidirAgora(t, await carregarRede()))
+  // "urgente" sai do texto antes do motor e marca a tarefa que for criada.
+  const { urgente, texto: limpo } = lerUrgencia(t)
+  const { r, origem, criado, sugestao } = criarSemFila(limpo, decidirAgora(limpo, await carregarRede()), urgente)
   const [titulo, corpo] = origem === 'palpite' ? [`Tarefa: ${r.titulo}`, 'Palpite do app · Trocar, se for outra coisa'] : aviso(r, origem)
   useAvisos.getState().mostrar(titulo, corpo, {
     destaque: origem === 'regra' ? r.motivo : undefined,
-    acao: { rotulo: 'Trocar', fazer: () => trocarItem(t, sugestao, criado) },
+    acao: { rotulo: 'Trocar', fazer: () => trocarItem(limpo, sugestao, criado) },
     // Ctrl+Z desfaz de vez, sem abrir as escolhas.
     desfazer: criado.desfazer,
   })
 }
+/**
+ * Começar agora (captura): a anotação vira tarefa urgente e o foco abre nela na hora. Classificar fica para depois:
+ * a tarefa leva a marca de revisar, com o palpite do motor guardado para o Trocar.
+ */
+export async function comecarAgora(texto: string) {
+  const { texto: limpo } = lerUrgencia(texto)
+  if (!limpo) return
+  const d = decidirAgora(limpo, await carregarRede())
+  const sugestao = 'criar' in d ? d.criar.classe : d.sugestao
+  const s = useStore.getState()
+  const id = s.criarPasso(null, comMaiuscula(limpo), ENERGIA_MEDIA)
+  s.atualizarPasso(id, { urgente: true, revisar: { sugestao } })
+  for (const x of s.sessoes.filter((x) => !x.fim)) s.encerrarSessao(x.id)
+  useStore.getState().iniciarSessao(id)
+  useNavegacao.getState().ir('agora')
+}
+
 /**
  * Várias capturas de uma vez (V04, texto colado): cada uma é criada como o motor decidir, ou como tarefa por palpite,
  * sem fila. Um Desfazer tira todas.

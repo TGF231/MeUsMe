@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Revisar } from '../components/Revisar'
-import { montarHoje, montarSemana, type ItemHoje } from '../hoje'
+import { ehUrgente, montarHoje, montarSemana, type ItemHoje } from '../hoje'
 import { useAgora } from '../hooks'
 import { useNavegacao } from '../navegacao'
 import { useStore } from '../store'
@@ -114,12 +114,14 @@ export function Hoje() {
             <h3 className="rotulo">Sem hora</h3>
             <ul className="hoje-lista">
               {dia.semHora.map((p) => (
-                <li key={p.id} className="hoje-linha">
+                <li key={p.id} className={`hoje-linha${ehUrgente(p, dataISO(agora)) ? ' importante' : ''}`}>
                   <button type="button" className="hoje-check" aria-label={`Concluir ${p.texto}`} onClick={() => concluirPasso(p.id)} />
                   <button type="button" className="hoje-titulo" onClick={() => focar(p.id)}>
                     {p.texto}
                   </button>
-                  {p.revisar && <span className="hoje-dado">palpite</span>}
+                  {(ehUrgente(p, dataISO(agora)) || p.revisar) && (
+                    <span className="hoje-dado">{[ehUrgente(p, dataISO(agora)) && 'urgente', p.revisar && 'palpite'].filter(Boolean).join(' · ')}</span>
+                  )}
                 </li>
               ))}
             </ul>
@@ -153,7 +155,7 @@ function Linha({
   const minutos = 'fim' in item ? Math.round((item.fim - item.inicio) / 60_000) : 0
   const dado =
     item.tipo === 'passo'
-      ? [item.encaixado && 'encaixado', item.revisar && 'palpite', `${minutos} min`].filter(Boolean).join(' · ')
+      ? [item.urgente && 'urgente', item.encaixado && 'encaixado', item.revisar && 'palpite', `${minutos} min`].filter(Boolean).join(' · ')
       : item.tipo === 'evento'
         ? `até ${hora(item.fim)}`
         : item.inicio < inicioDoDia()
@@ -185,7 +187,9 @@ function Linha({
       {dado && <span className="hoje-dado">{dado}</span>}
     </>
   )
-  const classe = `hoje-linha tipo-${item.tipo}${item.tipo === 'passo' && item.encaixado ? ' encaixado' : ''}`
+  // Compromisso marcado e tarefa urgente se destacam; o resto fica mais quieto.
+  const importante = item.tipo === 'evento' || (item.tipo === 'passo' && item.urgente)
+  const classe = `hoje-linha tipo-${item.tipo}${item.tipo === 'passo' && item.encaixado && !item.urgente ? ' encaixado' : ''}${importante ? ' importante' : ''}`
   return comoItem ? <li className={classe}>{conteudo}</li> : <div className={classe}>{conteudo}</div>
 }
 
@@ -208,7 +212,7 @@ function Semana({ agora, semAgenda }: Readonly<{ agora: number; semAgenda: boole
           {d.itens.length ? (
             <ul className="hoje-lista">
               {d.itens.map((i, n) => (
-                <li key={n} className="hoje-linha">
+                <li key={n} className={`hoje-linha${i.tipo === 'lembrete' ? '' : ' importante'}`}>
                   <span className="hoje-hora">{i.hora === null ? '' : hora(i.hora)}</span>
                   <span className="hoje-titulo">{i.titulo}</span>
                   {i.tipo !== 'evento' && <span className="hoje-dado">{i.tipo === 'prazo' ? 'prazo' : 'lembrete'}</span>}

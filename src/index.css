@@ -2783,3 +2783,23 @@ textarea#nota-texto {
 .semana-lista h3 {
   margin: 0;
 }
+
+/* O que pesa no dia: compromisso marcado, tarefa urgente, prazo. Título forte e uma marca de 2px do acento. */
+.hoje-linha.importante {
+  box-shadow: inset 2px 0 0 var(--acento-linha);
+  padding-left: var(--megui-esp-2);
+}
+.hoje-linha.importante .hoje-titulo {
+  color: var(--texto);
+  font-weight: var(--peso-forte);
+}
+:root[data-layout='janela'] .hoje-central > .hoje-coluna .hoje-linha.importante .hoje-titulo {
+  color: var(--texto);
+}
+.captura-acoes > * {
+  flex: 1;
+}
+.aviso-voz.ouvindo {
+  color: var(--texto);
+  font-weight: var(--peso-forte);
+}

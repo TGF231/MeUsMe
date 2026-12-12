@@ -102,3 +102,10 @@ export function semFila(d: Decisao, texto: string): { criar: Interpretacao; orig
   if ('criar' in d) return d
   return { criar: { classe: 'passo', titulo: comMaiuscula(texto.trim()), motivo: '' }, origem: 'palpite', sugestao: d.sugestao }
 }
+
+/** "urgente" no começo ou no fim do texto (com ou sem dois-pontos) marca a tarefa como urgente e sai do título. */
+export function lerUrgencia(texto: string): { urgente: boolean; texto: string } {
+  const t = texto.trim()
+  const m = /^urgente\s*[:\-–]?\s*(.+)$/i.exec(t) ?? /^(.+?)\s*[-–,]?\s*urgente[!.]*$/i.exec(t)
+  return m ? { urgente: true, texto: m[1].trim() } : { urgente: false, texto: t }
+}
