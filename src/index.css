@@ -229,8 +229,11 @@ html {
   min-width: var(--alvo);
 }
 
-.icone-botao:hover {
-  background: var(--borda);
+/* Só com mouse: no toque o :hover gruda depois do toque e o botão fica aceso sem estar aberto. */
+@media (hover: hover) {
+  .icone-botao:hover {
+    background: var(--borda);
+  }
 }
 
 /* Aberto: preenchimento e contorno, além da cor (a cor sozinha não basta para marcar onde a pessoa está). */
@@ -2709,8 +2712,11 @@ textarea#nota-texto {
 .hoje-linha.encaixado .hoje-titulo {
   color: var(--suave);
 }
+/* O dado encolhe e quebra em linhas antes do título: o nome da tarefa nunca vira uma coluna de letras. */
 .hoje-dado {
-  flex: none;
+  flex: 0 1 auto;
+  max-width: 40%;
+  text-align: right;
   color: var(--suave);
   font-size: 0.85rem;
 }
@@ -2808,5 +2814,132 @@ textarea#nota-texto {
 }
 .aviso-voz.ouvindo {
   color: var(--texto);
+  font-weight: var(--peso-forte);
+}
+
+/*
+ * Celular: cabeçalho fixo no topo, e o aviso ocupa o lugar dele em vez de cobrir as tarefas. Um aviso por vez, numa
+ * linha da altura do cabeçalho; os anteriores esperam por baixo do mais novo.
+ */
+@media (max-width: 899px) {
+  .topo {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    margin-top: calc(-1 * env(safe-area-inset-top));
+    padding-top: env(safe-area-inset-top);
+    background: var(--fundo);
+  }
+
+  .topo .icone-botao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--alvo);
+  }
+
+  .avisos {
+    top: 0;
+    left: 0;
+    width: 100%;
+    transform: none;
+    padding: env(safe-area-inset-top) var(--megui-esp-4) 0;
+    background: var(--fundo);
+  }
+
+  .aviso {
+    align-items: center;
+    min-height: calc(var(--alvo) + var(--megui-esp-3));
+    padding: var(--megui-esp-1) var(--megui-esp-2) var(--megui-esp-1) var(--megui-esp-3);
+    line-height: 1.25;
+  }
+
+  .aviso:not(:last-child) {
+    display: none;
+  }
+
+  /* Título e texto numa linha cada, cortados com reticências; o botão do aviso fica à direita, ao alcance do dedo. */
+  .aviso > span {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--megui-esp-2);
+    flex: 1;
+    min-width: 0;
+  }
+
+  .aviso > span > br {
+    display: none;
+  }
+
+  .aviso > span > b,
+  .aviso-corpo {
+    grid-column: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .aviso > span > button {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}
+
+/*
+ * Hoje em cartões: cada item é um bloco próprio, separado do vizinho por espaço e não por uma linha fina. O Feito
+ * fica no fim do cartão, longe do título (que abre o foco), para o toque de abrir não concluir por engano.
+ */
+.hoje-lista:has(> .hoje-cartao) {
+  gap: var(--megui-esp-2);
+}
+.hoje-lista > .hoje-cartao + .hoje-cartao {
+  border-top: 0;
+}
+.hoje-cartao {
+  padding: var(--megui-esp-2) var(--megui-esp-3);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+}
+.hoje-agora .hoje-cartao {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.hoje-cartao.importante {
+  border-color: var(--acento-linha);
+  box-shadow: none;
+  padding-left: var(--megui-esp-3);
+}
+.hoje-feito {
+  flex: none;
+  margin-left: auto;
+}
+
+/* Deslizar: a rolagem vertical continua com o navegador; o sentido horizontal é do cartão. */
+.hoje-cartao.desliza {
+  touch-action: pan-y;
+  user-select: none;
+}
+.hoje-cartao.vai-concluir,
+.hoje-cartao.vai-adiar {
+  border-color: var(--acento-linha);
+}
+/* No toque o Feito sai da tela (deslizar faz o mesmo, sem o risco do toque errado); leitor de tela ainda o encontra. */
+@media (hover: none) {
+  .hoje-feito:not(:focus) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Urgente em texto, não só na borda: negrito e na cor de destaque, para ser lido de relance. */
+.hoje-dado.hoje-urgente {
+  color: var(--acento-linha);
   font-weight: var(--peso-forte);
 }

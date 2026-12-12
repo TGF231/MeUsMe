@@ -137,7 +137,9 @@ function UmAviso({ aviso: a, fechar }: Readonly<{ aviso: Aviso; fechar: (id: num
       <span>
         <b>{a.titulo}</b>
         <br />
-        <ComDestaque texto={a.corpo} destaque={a.destaque} />
+        <span className="aviso-corpo">
+          <ComDestaque texto={a.corpo} destaque={a.destaque} />
+        </span>
         {a.acao && (
           <>
             <br />
@@ -677,7 +679,7 @@ export default function App() {
             </button>
             <button
               className={`discreto icone-botao com-rotulo so-estreito ${aba === 'ajustes' ? 'ativo' : ''}`}
-              onClick={() => setAba(aba === 'ajustes' ? 'agora' : 'ajustes')}
+              onClick={() => setAba(aba === 'ajustes' ? 'hoje' : 'ajustes')}
               aria-current={aba === 'ajustes' ? 'page' : undefined}
               title="Ajustes"
             >
