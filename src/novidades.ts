@@ -5,6 +5,10 @@
  */
 export const NOVIDADES: { versao: string; itens: string[] }[] = [
   {
+    versao: '0.9.20',
+    itens: ['No computador, passar o mouse ao lado do nome de um campo não acende mais o campo.'],
+  },
+  {
     versao: '0.9.19',
     itens: [
       'Compromissos e tarefas urgentes ficam em destaque em Hoje. Escreva “urgente” no começo ou no fim da anotação para marcar.',

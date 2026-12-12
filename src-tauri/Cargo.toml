@@ -1,6 +1,6 @@
 [package]
 name = "meusme"
-version = "0.9.19"
+version = "0.9.20"
 description = "MeUsMe para Windows"
 authors = ["MeUsMe"]
 edition = "2024"
