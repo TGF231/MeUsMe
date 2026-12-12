@@ -20,10 +20,14 @@ tentado na branch `voz-windows`) não funciona em português no Windows 10.
 
 ## Como funciona
 
-1. **Primeiro toque no microfone:** o app baixa o servidor (zip da release do whisper.cpp, versão fixa, conferido por
-   SHA-256) e o modelo para a pasta de dados do app, com progresso na tela. Depois disso funciona sem internet.
-   (Alternativa equivalente: empacotar o servidor no instalador pela release do GitHub Actions; o modelo continua
-   baixado no primeiro uso, para o instalador não passar de 465 MB.)
+1. **Download opcional, decidido pelo usuário:** nada é baixado sozinho. Em Ajustes → Voz há "Baixar modelo de voz
+   (465 MB)", com progresso, cancelar e "Remover" depois de baixado (libera o espaço). O app baixa o servidor (zip da
+   release do whisper.cpp, versão fixa, conferido por SHA-256) e o modelo para a pasta de dados do app. Depois disso
+   funciona sem internet.
+   - Sem o modelo, o microfone no Windows continua aparecendo; tocar nele explica que o ditado no computador precisa
+     do modelo de voz e leva a Ajustes → Voz (não baixa nada sem o usuário confirmar ali).
+   - Alternativa equivalente para o servidor (poucos MB): vir no instalador pela release do GitHub Actions; o modelo
+     continua opcional.
 2. **Servidor:** o lado Rust sobe `whisper-server.exe -m ggml-small.bin -l pt -t min(8, núcleos) -nt --host 127.0.0.1
    --port <livre>` como processo filho, uma vez, e o mantém vivo enquanto o app roda (modelo carregado entre ditados).
    Pronto quando qualquer `GET /` responde. Fecha junto com o app.
