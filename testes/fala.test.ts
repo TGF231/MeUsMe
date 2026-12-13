@@ -35,3 +35,13 @@ test('reamostra para 16 kHz pela razão das taxas', () => {
   const mesma = new Float32Array([1, 2])
   assert.equal(reamostrar(mesma, 16000, 16000), mesma)
 })
+
+test('limparTranscricao tira o "Obrigado." que o Whisper inventa no fim', () => {
+  assert.equal(limparTranscricao('Comprar pão. Obrigado.'), 'Comprar pão')
+  assert.equal(limparTranscricao('Comprar pão. Obrigado por assistir!'), 'Comprar pão')
+})
+
+test('limparTranscricao só tira a frase inventada solta, e todas do fim', () => {
+  assert.equal(limparTranscricao('Mandar mensagem para a Ana dizendo obrigado'), 'Mandar mensagem para a Ana dizendo obrigado')
+  assert.equal(limparTranscricao('Comprar pão. Obrigado. Tchau.'), 'Comprar pão')
+})

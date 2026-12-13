@@ -40,6 +40,27 @@ test('fala longa sem pontuação vira um item por assunto, cortando nos conector
 })
 
 test('fala com frases pontuadas usa as frases; sem conector fica inteira', () => {
-  assert.deepEqual(dividirFala('Comprar pão. Ligar para o João.'), ['Comprar pão.', 'Ligar para o João.'])
+  assert.deepEqual(dividirFala('Comprar pão. Ligar para o João.'), ['Comprar pão', 'Ligar para o João'])
   assert.deepEqual(dividirFala('ligar para a mãe amanhã de manhã'), ['ligar para a mãe amanhã de manhã'])
+})
+
+test('fala curta: só as frases separam; conector não corta ("depois do almoço" é parte da tarefa)', () => {
+  // Como o Whisper escreve: frases com ponto, às vezes uma vírgula solta antes do ponto.
+  assert.deepEqual(dividirFala('Comprar pão. Tenho uma tarefa para , . A outra é para amanhã, às 9', false), [
+    'Comprar pão',
+    'Tenho uma tarefa para',
+    'A outra é para amanhã, às 9',
+  ])
+  assert.deepEqual(dividirFala('ligar para o João depois do almoço', false), ['ligar para o João depois do almoço'])
+})
+
+test('fala: abreviação não corta a frase e palavra solta volta para a anterior', () => {
+  assert.deepEqual(dividirFala('Consulta com Dr. Silva às 15h', false), ['Consulta com Dr. Silva às 15h'])
+  assert.deepEqual(dividirFala('Pagar a luz. Urgente.', false), ['Pagar a luz Urgente'])
+})
+
+test('fala: só "urgente/hoje/amanhã" soltos se juntam; itens de uma palavra continuam separados', () => {
+  assert.deepEqual(dividirFala('Leite. Pão. Ovos.', false), ['Leite', 'Pão', 'Ovos'])
+  assert.deepEqual(dividirFala('Urgente. Pagar a luz.', false), ['Urgente Pagar a luz'])
+  assert.deepEqual(dividirFala('consulta com dr. Silva às 15h', false), ['consulta com dr. Silva às 15h'])
 })
