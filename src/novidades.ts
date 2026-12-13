@@ -5,6 +5,14 @@
  */
 export const NOVIDADES: { versao: string; itens: string[] }[] = [
   {
+    versao: '0.9.26',
+    itens: [
+      'No ditado, cada frase vira um item, mesmo numa fala curta. “Dr.”, “Sr.” e outras abreviações não cortam a frase.',
+      '“Urgente”, “hoje” e “amanhã” ditos sozinhos valem para o item ao lado, e o “Obrigado.” que às vezes aparece no fim do ditado não vira tarefa.',
+      'Os avisos da captura ficaram mais curtos e diretos.',
+    ],
+  },
+  {
     versao: '0.9.25',
     itens: [
       'O ditado não corta mais numa pausa para respirar: termina depois de um silêncio maior ou com outro toque no microfone.',
