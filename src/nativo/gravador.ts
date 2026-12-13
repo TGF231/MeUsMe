@@ -4,6 +4,8 @@ import { TAXA_WHISPER, reamostrar } from '../fala.ts'
 const SILENCIO_FIM_S = 2.5
 /** Sem começar a falar nesse tempo, desiste. */
 const ESPERA_FALA_S = 8
+/** Silêncio que fica no fim do áudio enviado ao Whisper. */
+const SOBRA_FIM_S = 0.4
 /** Teto de uma gravação. */
 const MAXIMO_S = 60
 /** Volume (RMS) a partir do qual um trecho conta como fala. */
@@ -68,7 +70,10 @@ export async function gravarFala(): Promise<Float32Array> {
         juntas.set(p, pos)
         pos += p.length
       }
-      resolve(reamostrar(juntas, taxa, TAXA_WHISPER))
+      // O silêncio do fim fica de fora (sobra um respiro): o Whisper inventa frases no silêncio, e o tamanho do áudio
+      // passa a ser a duração da fala.
+      const fim = falou ? Math.max(0, juntas.length - Math.max(0, silencio - SOBRA_FIM_S) * taxa) : juntas.length
+      resolve(reamostrar(juntas.subarray(0, Math.round(fim)), taxa, TAXA_WHISPER))
     }
     pararAgora = terminar
     no.onaudioprocess = (e) => {

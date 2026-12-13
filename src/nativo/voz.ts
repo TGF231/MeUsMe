@@ -118,6 +118,8 @@ const mensagemDeErro = (erro: string) => {
 
 /** Silêncio, no ditado do navegador, que encerra a fala (pausas menores fazem parte dela). */
 const SILENCIO_FIM_MS = 2500
+/** Espera pelas primeiras palavras (a permissão do microfone ou um respiro antes de começar). */
+const ESPERA_FALA_MS = 8000
 let pararNavegador: (() => void) | null = null
 /** Segundo toque no microfone: termina o ditado do navegador agora. */
 export const pararDitado = () => pararNavegador?.()
@@ -132,7 +134,13 @@ const ERRO_DO_WINDOWS: Record<string, string> = {
 }
 
 /** Ouve uma frase e devolve o texto, ou null se nada foi entendido. */
-export async function ditar(aoTranscrever?: () => void): Promise<string | null> {
+/** O que foi falado e quanto durou a fala em si (sem a espera, o silêncio do fim nem a transcrição): decide a fala longa. */
+export interface Fala {
+  texto: string
+  falaMs: number
+}
+
+export async function ditar(aoTranscrever?: () => void): Promise<Fala | null> {
   if (ehDesktop()) {
     // App Windows: grava aqui e transcreve com o Whisper local (modelo baixado em Ajustes → Voz).
     const { pronto } = await invoke<{ pronto: boolean }>('voz_estado')
@@ -154,7 +162,9 @@ export async function ditar(aoTranscrever?: () => void): Promise<string | null> 
     aoTranscrever?.()
     try {
       // Bytes crus, sem virar uma lista de números no JSON (60 s de áudio seriam ~7 MB de texto).
-      return limparTranscricao(await invoke<string>('ditar_wav', wavDePcm(amostras, TAXA_WHISPER))) || null
+      const texto = limparTranscricao(await invoke<string>('ditar_wav', wavDePcm(amostras, TAXA_WHISPER)))
+      // A gravação já vem sem o silêncio do fim: o tamanho do áudio é a duração da fala.
+      return texto ? { texto, falaMs: (amostras.length / TAXA_WHISPER) * 1000 } : null
     } catch (e) {
       throw new ErroDeVoz(ERRO_DO_WINDOWS[String(e)] ?? 'O ditado falhou. Tente de novo.')
     }
@@ -166,16 +176,22 @@ export async function ditar(aoTranscrever?: () => void): Promise<string | null> 
     if (speechRecognition !== 'granted') ({ speechRecognition } = await SpeechRecognition.requestPermissions())
     if (speechRecognition !== 'granted')
       throw new ErroDeVoz('Sem permissão para o microfone. Dá para liberar em Configurações → Apps → MeUsMe → Permissões.')
+    // O diálogo do Android não diz quando a fala começou: conta do toque até o fim do diálogo.
+    const comeco = Date.now()
     const { matches } = await SpeechRecognition.start({ language: 'pt-BR', maxResults: 1, popup: true, partialResults: false, prompt: 'Pode falar' })
-    return matches?.[0]?.trim() || null
+    const texto = matches?.[0]?.trim()
+    return texto ? { texto, falaMs: Date.now() - comeco } : null
   }
 
   const Construtor = reconhecedorDoNavegador()
   if (!Construtor) throw new ErroDeVoz('Este navegador não tem reconhecimento de voz.')
-  return new Promise((resolve, reject) => {
+  return new Promise<Fala | null>((resolve, reject) => {
     const r = new Construtor()
     let texto: string | null = null
     let silencio: ReturnType<typeof setTimeout> | undefined
+    let primeira = 0
+    let ultima = 0
+    const fala = (): Fala | null => (texto ? { texto, falaMs: ultima - primeira } : null)
     r.lang = 'pt-BR'
     // Contínuo: uma pausa para respirar não corta a fala; termina depois de um silêncio maior ou no segundo toque.
     r.continuous = true
@@ -186,22 +202,32 @@ export async function ditar(aoTranscrever?: () => void): Promise<string | null> 
       clearTimeout(silencio)
       silencio = setTimeout(() => r.stop(), SILENCIO_FIM_MS)
     }
-    pararNavegador = () => r.stop()
+    const parar = () => r.stop()
+    const soltar = () => {
+      clearTimeout(silencio)
+      // Só limpa se ainda for desta sessão: o fim de uma sessão velha não tira o botão de parar da nova.
+      if (pararNavegador === parar) pararNavegador = null
+    }
+    pararNavegador = parar
     r.onresult = (e) => {
+      ultima = Date.now()
+      if (!primeira) primeira = ultima
       texto = Array.from(e.results, (x) => x[0]?.transcript.trim() ?? '').join(' ').trim() || null
+      // O silêncio do fim só conta depois das primeiras palavras.
       esperarSilencio()
     }
+    // Com fala já ouvida, um erro no meio (rede, por exemplo) não joga fora o que foi dito.
     r.onerror = (e) =>
-      e.error === 'no-speech' || e.error === 'aborted' ? resolve(texto) : reject(new ErroDeVoz(mensagemDeErro(e.error)))
+      e.error === 'no-speech' || e.error === 'aborted' || texto ? resolve(fala()) : reject(new ErroDeVoz(mensagemDeErro(e.error)))
     r.onend = () => {
-      clearTimeout(silencio)
-      pararNavegador = null
-      resolve(texto)
+      soltar()
+      resolve(fala())
     }
     try {
       r.start()
-      esperarSilencio()
+      silencio = setTimeout(() => r.stop(), ESPERA_FALA_MS)
     } catch {
+      soltar()
       reject(new ErroDeVoz(mensagemDeErro('')))
     }
   })

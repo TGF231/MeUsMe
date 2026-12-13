@@ -18,11 +18,10 @@ export function BotaoVoz({ onTexto, iniciar = false }: { onTexto: (texto: string
   const ouvir = async () => {
     setAviso(null)
     setOuvindo(true)
-    const comeco = Date.now()
     try {
-      const texto = await ditar(() => setEscrevendo(true))
-      // A duração vai junto: fala longa vira várias capturas (dividirFala).
-      if (texto) onTexto(texto, Date.now() - comeco)
+      const fala = await ditar(() => setEscrevendo(true))
+      // A duração da fala vai junto: fala longa vira várias capturas (dividirFala) ou nota.
+      if (fala) onTexto(fala.texto, fala.falaMs)
       else setAviso('Não deu para entender. Tente de novo, mais perto do microfone.')
     } catch (e) {
       setAviso(e instanceof ErroDeVoz ? e.message : 'O ditado falhou. Tente de novo.')

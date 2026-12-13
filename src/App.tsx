@@ -203,13 +203,17 @@ function guardarNota(texto: string, falado: boolean) {
  */
 function guardarFalaLonga(texto: string) {
   const t = comMaiuscula(texto)
-  const id = useNotas.getState().criar(t, { origem: 'ditado' })
+  let id = useNotas.getState().criar(t, { origem: 'ditado' })
+  const existe = () => useNotas.getState().notas.some((n) => n.id === id)
   useAvisos.getState().mostrar('Virou nota: fala longa', 'Pode ter tarefa no meio. Se for uma tarefa, toque em Virar tarefa.', {
     acao: {
       rotulo: 'Virar tarefa',
+      // A nota só sai depois que a tarefa existe; desfazer a tarefa devolve a nota, e o texto nunca se perde.
       fazer: () => {
-        useNotas.getState().remover(id)
-        void organizar(t, true)
+        if (!existe()) return
+        void organizar(t, true, () => {
+          id = useNotas.getState().criar(t, { origem: 'ditado' })
+        }).then(() => useNotas.getState().remover(id))
       },
     },
     desfazer: () => useNotas.getState().remover(id),
