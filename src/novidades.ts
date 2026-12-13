@@ -5,6 +5,13 @@
  */
 export const NOVIDADES: { versao: string; itens: string[] }[] = [
   {
+    versao: '0.9.25',
+    itens: [
+      'O ditado não corta mais numa pausa para respirar: termina depois de um silêncio maior ou com outro toque no microfone.',
+      'Fala longa com vários assuntos vira várias capturas; sem assuntos separados, vira nota, com o botão Virar tarefa.',
+    ],
+  },
+  {
     versao: '0.9.24',
     itens: ['Falando “menos 20 padaria” vira gasto, sem precisar dizer “reais”. O ponto final do ditado não entra mais no título.'],
   },
