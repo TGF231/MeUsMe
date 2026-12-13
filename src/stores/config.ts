@@ -116,8 +116,6 @@ interface Aviso extends OpcoesAviso {
 }
 
 export interface OpcoesAviso {
-  /** Trecho do corpo mostrado em negrito (o motivo de uma regra do motor). */
-  destaque?: string
   /** Um botão no aviso, como Desfazer. Tocar fecha o aviso. */
   acao?: { rotulo: string; fazer: () => void }
   /** O que Ctrl+Z faz neste aviso, quando a ação não é Desfazer (o Trocar da captura). */

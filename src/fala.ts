@@ -10,14 +10,20 @@ const FALA_MINIMA_S = 0.4
 /** Pico abaixo disso é microfone mudo ou desligado. */
 const PICO_MINIMO = 0.02
 
-/** Tira as marcas de não-fala ([BLANK_AUDIO], (música), *risos*) e junta os espaços. */
-export const limparTranscricao = (texto: string) =>
-  texto
+/** Frases que o Whisper inventa no silêncio do fim do áudio (vêm das legendas com que foi treinado). */
+const INVENTADAS = /(?:^|[.!?]\s+)(?:obrigad[oa]s?(?: por assistir)?|tchau|legendas? (?:pela|por) [^.!?]*|inscreva-se[^.!?]*)[.!?]*\s*$/i
+
+/** Tira as marcas de não-fala ([BLANK_AUDIO], (música), *risos*), as frases inventadas do fim e junta os espaços. */
+export function limparTranscricao(texto: string) {
+  let t = texto
     .replace(/\[[^\]]*\]|\([^)]*\)|\*[^*]*\*/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    // O ponto final que o Whisper põe na frase não entra no título.
-    .replace(/\.$/, '')
+  // Pode vir mais de uma no fim ("Obrigado. Tchau.").
+  while (INVENTADAS.test(t)) t = t.replace(INVENTADAS, '').trim()
+  // O ponto final que o Whisper põe na frase não entra no título.
+  return t.replace(/\.$/, '')
+}
 
 /** Amostras em ponto flutuante (−1 a 1) para WAV PCM s16 mono. */
 export function wavDePcm(amostras: Float32Array, taxa: number): Uint8Array {

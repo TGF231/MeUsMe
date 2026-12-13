@@ -53,3 +53,14 @@ test('fala curta: só as frases separam; conector não corta ("depois do almoço
   ])
   assert.deepEqual(dividirFala('ligar para o João depois do almoço', false), ['ligar para o João depois do almoço'])
 })
+
+test('fala: abreviação não corta a frase e palavra solta volta para a anterior', () => {
+  assert.deepEqual(dividirFala('Consulta com Dr. Silva às 15h', false), ['Consulta com Dr. Silva às 15h'])
+  assert.deepEqual(dividirFala('Pagar a luz. Urgente.', false), ['Pagar a luz Urgente'])
+})
+
+test('fala: só "urgente/hoje/amanhã" soltos se juntam; itens de uma palavra continuam separados', () => {
+  assert.deepEqual(dividirFala('Leite. Pão. Ovos.', false), ['Leite', 'Pão', 'Ovos'])
+  assert.deepEqual(dividirFala('Urgente. Pagar a luz.', false), ['Urgente Pagar a luz'])
+  assert.deepEqual(dividirFala('consulta com dr. Silva às 15h', false), ['consulta com dr. Silva às 15h'])
+})

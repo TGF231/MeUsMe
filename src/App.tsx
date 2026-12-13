@@ -23,7 +23,7 @@ import { Agora, Planejar } from './screens/Agora'
 import { Hoje } from './screens/Hoje'
 import { useStore } from './store'
 import { useNotas } from './stores/notas'
-import { comMaiuscula } from './notas'
+import { comMaiuscula, lerNota } from './notas'
 import { AVISO_MS, useAvisos, useConfig } from './stores/config'
 import { useSincronizacao } from './sync/motor'
 import { BotaoVoz } from './components/BotaoVoz'
@@ -98,19 +98,6 @@ const recebidas = new Set<string>()
 /** Abas do menu sem as seções desligadas em Ajustes (D14). */
 const abasVisiveis = (desligados: Aba[]) => ABAS.filter((a) => !desligados.includes(a.id))
 
-/** O corpo do aviso com o trecho que disparou a regra em negrito. */
-function ComDestaque({ texto, destaque }: Readonly<{ texto: string; destaque?: string }>) {
-  const i = destaque ? texto.indexOf(destaque) : -1
-  if (!destaque || i < 0) return <>{texto}</>
-  return (
-    <>
-      {texto.slice(0, i)}
-      <b>{destaque}</b>
-      {texto.slice(i + destaque.length)}
-    </>
-  )
-}
-
 type Aviso = ReturnType<typeof useAvisos.getState>['avisos'][number]
 
 /**
@@ -139,7 +126,7 @@ function UmAviso({ aviso: a, fechar }: Readonly<{ aviso: Aviso; fechar: (id: num
         <b>{a.titulo}</b>
         <br />
         <span className="aviso-corpo">
-          <ComDestaque texto={a.corpo} destaque={a.destaque} />
+          {a.corpo}
         </span>
         {a.acao && (
           <>
@@ -233,12 +220,13 @@ function CapturaRapida({ onFechar, comVoz = false, nota = false }: { onFechar: (
     // O ditado (Chrome, Whisper) fecha a frase com ponto: ele não entra no título da tarefa.
     junto = junto.replace(/\.$/, '')
     const longa = !nota && duracaoMs >= FALA_LONGA_MS
-    // Frases separadas viram itens separados em qualquer fala; os conectores só cortam a fala longa.
-    const itens = nota ? [junto] : dividirFala(junto, longa)
+    // Frases separadas viram itens separados em qualquer fala; os conectores só cortam a fala longa. "Nota: …" fica
+    // inteiro, para o organizar guardar tudo como uma nota.
+    const itens = nota || (lerNota(junto) && notasLigadas()) ? [junto] : dividirFala(junto, longa)
     if (nota) guardarNota(junto, true)
     else if (itens.length > 1) void guardarVarios(itens)
-    else if (longa && notasLigadas()) guardarFalaLonga(junto)
-    else void organizar(junto, true)
+    else if (longa && notasLigadas()) guardarFalaLonga(itens[0] ?? junto)
+    else void organizar(itens[0] ?? junto, true)
     onFechar()
   }
   // O ✕ do Dialogo vem antes no foco; quem abre a captura quer escrever, então o campo leva o foco (depois do showModal).

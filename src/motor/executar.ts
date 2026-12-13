@@ -112,6 +112,7 @@ const SUGESTOES: Record<string, string> = {
 /** O que o app faria com o texto, numa linha, sem criar nada (o "Experimente" do tutorial). */
 export function descrever(d: Decisao): string {
   if ('criar' in d) return aviso(d.criar, d.origem, useMotor.getState().exemplos.length > 0).join(' · ')
+  if (useMotor.getState().exemplos.length === 0) return 'Vira tarefa, com Trocar no aviso'
   return d.sugestao ? `Vira tarefa por palpite (parece ${SUGESTOES[d.sugestao]}), com Trocar no aviso` : 'Vira tarefa por palpite, com Trocar no aviso'
 }
 
@@ -205,8 +206,13 @@ export async function comecarAgora(texto: string) {
  */
 export async function guardarVarios(itens: string[]) {
   const base = await carregarRede()
-  const feitos = itens.map((t) => criarSemFila(t, decidirAgora(t, base)))
-  const palpites = feitos.filter((f) => f.origem === 'palpite').length
+  const feitos = itens.map((item) => {
+    // "urgente" sai do título e marca a tarefa, como no organizar.
+    const { urgente, texto: t } = lerUrgencia(item)
+    return criarSemFila(t, decidirAgora(t, base), urgente)
+  })
+  // A contagem de palpites só aparece para quem treinou o app (o motor não fica exposto para os outros).
+  const palpites = useMotor.getState().exemplos.length > 0 ? feitos.filter((f) => f.origem === 'palpite').length : 0
   // O corpo mostra o que foi guardado (na fala quebrada é o único lugar onde se vê o que o app entendeu).
   const lista = itens.join(' · ')
   useAvisos.getState().mostrar(`${feitos.length} itens guardados`, palpites ? `${lista}. ${palpites} por palpite: aparecem em Revisar.` : lista, {
