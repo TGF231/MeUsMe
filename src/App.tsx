@@ -233,7 +233,8 @@ function CapturaRapida({ onFechar, comVoz = false, nota = false }: { onFechar: (
     // O ditado (Chrome, Whisper) fecha a frase com ponto: ele não entra no título da tarefa.
     junto = junto.replace(/\.$/, '')
     const longa = !nota && duracaoMs >= FALA_LONGA_MS
-    const itens = longa ? dividirFala(junto) : [junto]
+    // Frases separadas viram itens separados em qualquer fala; os conectores só cortam a fala longa.
+    const itens = nota ? [junto] : dividirFala(junto, longa)
     if (nota) guardarNota(junto, true)
     else if (itens.length > 1) void guardarVarios(itens)
     else if (longa && notasLigadas()) guardarFalaLonga(junto)

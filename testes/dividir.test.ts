@@ -40,6 +40,16 @@ test('fala longa sem pontuação vira um item por assunto, cortando nos conector
 })
 
 test('fala com frases pontuadas usa as frases; sem conector fica inteira', () => {
-  assert.deepEqual(dividirFala('Comprar pão. Ligar para o João.'), ['Comprar pão.', 'Ligar para o João.'])
+  assert.deepEqual(dividirFala('Comprar pão. Ligar para o João.'), ['Comprar pão', 'Ligar para o João'])
   assert.deepEqual(dividirFala('ligar para a mãe amanhã de manhã'), ['ligar para a mãe amanhã de manhã'])
+})
+
+test('fala curta: só as frases separam; conector não corta ("depois do almoço" é parte da tarefa)', () => {
+  // Como o Whisper escreve: frases com ponto, às vezes uma vírgula solta antes do ponto.
+  assert.deepEqual(dividirFala('Comprar pão. Tenho uma tarefa para , . A outra é para amanhã, às 9', false), [
+    'Comprar pão',
+    'Tenho uma tarefa para',
+    'A outra é para amanhã, às 9',
+  ])
+  assert.deepEqual(dividirFala('ligar para o João depois do almoço', false), ['ligar para o João depois do almoço'])
 })

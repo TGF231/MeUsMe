@@ -17,17 +17,21 @@ export function dividirEmItens(texto: string): string[] {
 }
 
 /**
+ * Fala ditada. Frases com ponto (o Whisper pontua) sempre viram itens separados; numa fala longa (`conectores`, 10 s
+ * ou mais) o texto também é cortado nos conectores, porque o ditado do navegador quase nunca pontua.
+ *
  * Fala longa (áudio de 10 s ou mais na captura): o ditado quase nunca põe pontuação, então além das frases o texto é
  * cortado nos conectores com que se passa de um assunto a outro ("depois", "também", "além disso", "outra coisa").
  * Sem conector nem frase, fica um item só.
  */
 const CONECTOR = /\s*,?\s*(?<=^|\s|,)(?:e depois|depois disso|depois|e também|também|além disso|e aí|outra coisa|e mais)(?=\s|,|$)\s*,?\s*/i
 
-export function dividirFala(texto: string): string[] {
+export function dividirFala(texto: string, conectores = true): string[] {
   const frases = dividirEmItens(texto)
   return frases
-    .flatMap((f) => f.split(new RegExp(CONECTOR.source, 'gi')))
-    .map((p) => p.trim())
+    .flatMap((f) => (conectores ? f.split(new RegExp(CONECTOR.source, 'gi')) : [f]))
+    // A pontuação do fim de cada frase (e a vírgula solta que o Whisper deixa) não entra no título.
+    .map((p) => p.trim().replace(/[\s.,;:]+$/, ''))
     .filter((p) => p.length > 1)
     .slice(0, MAX_ITENS)
 }
