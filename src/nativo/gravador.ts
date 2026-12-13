@@ -1,7 +1,7 @@
 import { TAXA_WHISPER, reamostrar } from '../fala.ts'
 
 /** Silêncio depois da fala que encerra a gravação sozinho. */
-const SILENCIO_FIM_S = 1.2
+const SILENCIO_FIM_S = 2.5
 /** Sem começar a falar nesse tempo, desiste. */
 const ESPERA_FALA_S = 8
 /** Teto de uma gravação. */

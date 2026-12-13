@@ -116,6 +116,12 @@ const mensagemDeErro = (erro: string) => {
   return 'O ditado falhou. Tente de novo.'
 }
 
+/** Silêncio, no ditado do navegador, que encerra a fala (pausas menores fazem parte dela). */
+const SILENCIO_FIM_MS = 2500
+let pararNavegador: (() => void) | null = null
+/** Segundo toque no microfone: termina o ditado do navegador agora. */
+export const pararDitado = () => pararNavegador?.()
+
 /** Erro com texto pronto para mostrar. */
 export class ErroDeVoz extends Error {}
 
@@ -169,16 +175,32 @@ export async function ditar(aoTranscrever?: () => void): Promise<string | null> 
   return new Promise((resolve, reject) => {
     const r = new Construtor()
     let texto: string | null = null
+    let silencio: ReturnType<typeof setTimeout> | undefined
     r.lang = 'pt-BR'
+    // Contínuo: uma pausa para respirar não corta a fala; termina depois de um silêncio maior ou no segundo toque.
+    r.continuous = true
     // O Safari do iPhone às vezes nunca marca a frase como final: com parciais ligados, fica a última que chegou.
     r.interimResults = true
     r.maxAlternatives = 1
-    r.onresult = (e) => (texto = Array.from(e.results, (x) => x[0]?.transcript.trim() ?? '').join(' ').trim() || null)
+    const esperarSilencio = () => {
+      clearTimeout(silencio)
+      silencio = setTimeout(() => r.stop(), SILENCIO_FIM_MS)
+    }
+    pararNavegador = () => r.stop()
+    r.onresult = (e) => {
+      texto = Array.from(e.results, (x) => x[0]?.transcript.trim() ?? '').join(' ').trim() || null
+      esperarSilencio()
+    }
     r.onerror = (e) =>
       e.error === 'no-speech' || e.error === 'aborted' ? resolve(texto) : reject(new ErroDeVoz(mensagemDeErro(e.error)))
-    r.onend = () => resolve(texto)
+    r.onend = () => {
+      clearTimeout(silencio)
+      pararNavegador = null
+      resolve(texto)
+    }
     try {
       r.start()
+      esperarSilencio()
     } catch {
       reject(new ErroDeVoz(mensagemDeErro('')))
     }
