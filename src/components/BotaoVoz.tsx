@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { pararGravacao } from '../nativo/gravador'
-import { ErroDeVoz, comoDitar, ditar } from '../nativo/voz'
+import { ErroDeVoz, comoDitar, ditar, pararDitado } from '../nativo/voz'
 import { Icone } from './Icone'
 
 /**
@@ -18,11 +18,10 @@ export function BotaoVoz({ onTexto, iniciar = false }: { onTexto: (texto: string
   const ouvir = async () => {
     setAviso(null)
     setOuvindo(true)
-    const comeco = Date.now()
     try {
-      const texto = await ditar(() => setEscrevendo(true))
-      // A duração vai junto: fala longa vira várias capturas (dividirFala).
-      if (texto) onTexto(texto, Date.now() - comeco)
+      const fala = await ditar(() => setEscrevendo(true))
+      // A duração da fala vai junto: fala longa vira várias capturas (dividirFala) ou nota.
+      if (fala) onTexto(fala.texto, fala.falaMs)
       else setAviso('Não deu para entender. Tente de novo, mais perto do microfone.')
     } catch (e) {
       setAviso(e instanceof ErroDeVoz ? e.message : 'O ditado falhou. Tente de novo.')
@@ -42,13 +41,13 @@ export function BotaoVoz({ onTexto, iniciar = false }: { onTexto: (texto: string
 
   return (
     <>
-      {/* No Windows (gravação própria) um segundo toque encerra; nos outros, o sistema decide quando a fala acabou. */}
+      {/* No navegador e no Windows um segundo toque encerra; no Android, o diálogo do sistema decide quando acabou. */}
       <button
         type="button"
         className={`icone-botao${ouvindo ? ' ativo' : ''}`}
-        onClick={ouvindo ? pararGravacao : ouvir}
-        disabled={ouvindo && (como !== 'windows' || escrevendo)}
-        aria-label={ouvindo ? (como === 'windows' ? 'Terminar de falar' : 'Ouvindo…') : 'Ditar'}
+        onClick={ouvindo ? (como === 'windows' ? pararGravacao : pararDitado) : ouvir}
+        disabled={ouvindo && (como === 'nativo' || escrevendo)}
+        aria-label={ouvindo ? (como === 'nativo' ? 'Ouvindo…' : 'Terminar de falar') : 'Ditar'}
       >
         <Icone nome="microfone" tamanho={20} />
       </button>

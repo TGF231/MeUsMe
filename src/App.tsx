@@ -197,8 +197,32 @@ function guardarNota(texto: string, falado: boolean) {
   })
 }
 
+/**
+ * Fala longa sem assuntos separados (um relato, uma ideia): vira nota, avisando que pode ter tarefa dentro, com um
+ * botão para virar tarefa.
+ */
+function guardarFalaLonga(texto: string) {
+  const t = comMaiuscula(texto)
+  let id = useNotas.getState().criar(t, { origem: 'ditado' })
+  const existe = () => useNotas.getState().notas.some((n) => n.id === id)
+  useAvisos.getState().mostrar('Virou nota: fala longa', 'Pode ter tarefa no meio. Se for uma tarefa, toque em Virar tarefa.', {
+    acao: {
+      rotulo: 'Virar tarefa',
+      // A nota só sai depois que a tarefa existe; desfazer a tarefa devolve a nota, e o texto nunca se perde.
+      fazer: () => {
+        if (!existe()) return
+        void organizar(t, true, () => {
+          id = useNotas.getState().criar(t, { origem: 'ditado' })
+        }).then(() => useNotas.getState().remover(id))
+      },
+    },
+    desfazer: () => useNotas.getState().remover(id),
+  })
+}
+
 /** A partir desta duração, o que foi falado é quebrado em várias capturas, uma por assunto. */
 const FALA_LONGA_MS = 10_000
+const notasLigadas = () => !useConfig.getState().modulosDesligados.includes('notas')
 
 function CapturaRapida({ onFechar, comVoz = false, nota = false }: { onFechar: () => void; comVoz?: boolean; nota?: boolean }) {
   const [texto, setTexto] = useState('')
@@ -208,9 +232,11 @@ function CapturaRapida({ onFechar, comVoz = false, nota = false }: { onFechar: (
   const guardarFalado = (junto: string, duracaoMs: number) => {
     // O ditado (Chrome, Whisper) fecha a frase com ponto: ele não entra no título da tarefa.
     junto = junto.replace(/\.$/, '')
-    const itens = !nota && duracaoMs >= FALA_LONGA_MS ? dividirFala(junto) : [junto]
+    const longa = !nota && duracaoMs >= FALA_LONGA_MS
+    const itens = longa ? dividirFala(junto) : [junto]
     if (nota) guardarNota(junto, true)
     else if (itens.length > 1) void guardarVarios(itens)
+    else if (longa && notasLigadas()) guardarFalaLonga(junto)
     else void organizar(junto, true)
     onFechar()
   }

@@ -147,7 +147,8 @@ function criarSemFila(t: string, d: Decisao, urgente = false) {
  * Passa o texto pelo motor (docs/MOTOR.md) e cria o item na hora: o que o motor decide, ou uma tarefa por palpite.
  * O aviso traz Trocar, que corrige o tipo ali mesmo, sem ir a outra tela.
  */
-export async function organizar(texto: string, falado = false) {
+/** `aoDesfazer` roda depois do Desfazer da tarefa criada (Virar tarefa devolve a nota de onde ela veio). */
+export async function organizar(texto: string, falado = false, aoDesfazer?: () => void) {
   const t = texto.trim()
   if (!t) return
   // "nota: …" ou "anotação …" não passa pelo motor: é nota, e vai direto para a tela de Notas.
@@ -170,7 +171,12 @@ export async function organizar(texto: string, falado = false) {
     destaque: origem === 'regra' ? r.motivo : undefined,
     acao: { rotulo: 'Trocar', fazer: () => trocarItem(limpo, sugestao, criado) },
     // Ctrl+Z desfaz de vez, sem abrir as escolhas.
-    desfazer: criado.desfazer,
+    desfazer: aoDesfazer
+      ? () => {
+          criado.desfazer()
+          aoDesfazer()
+        }
+      : criado.desfazer,
   })
 }
 /**
