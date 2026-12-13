@@ -72,10 +72,13 @@ const NOMES: Record<string, [regra: string, rede: string]> = {
   passo: ['Tarefa', 'Parece uma tarefa'],
 }
 
-/** Título e corpo do aviso: a regra diz o porquê, a memória diz que repetiu você, a rede diz "parece". */
-function aviso(r: Interpretacao, origem: Origem): [string, string] {
+/**
+ * Título e corpo do aviso: o que foi guardado e quando. O motor não aparece (regra, "parece", palpite) para quem não o
+ * treinou; quem já ensinou o app nas escolhas de Revisar vê de onde veio a decisão.
+ */
+function aviso(r: Interpretacao, origem: Origem, treinado: boolean): [string, string] {
   // Dentro de um projeto, o app chama de passo; solta, de tarefa.
-  const nome = r.projeto ? 'Passo' : NOMES[r.classe][origem === 'rede' ? 1 : 0]
+  const nome = r.projeto ? 'Passo' : NOMES[r.classe][treinado && origem === 'rede' ? 1 : 0]
   const titulo = r.titulo ? `${nome}: ${r.titulo}` : nome
   const detalhe = [
     r.quando ? quandoPorExtenso(r.quando) + (r.fim ? ` até ${hora(r.fim)}` : '') : r.valor ? reais(Math.abs(r.valor)) : r.projeto ? `no projeto ${r.projeto.titulo}` : 'solta, energia média',
@@ -84,10 +87,7 @@ function aviso(r: Interpretacao, origem: Origem): [string, string] {
   ]
     .filter(Boolean)
     .join(' · ')
-  // Gasto e entrada: o valor já está no detalhe, e o motivo da regra é esse mesmo valor; repetir só alonga a legenda.
-  if (origem === 'regra' && (r.classe === 'despesa' || r.classe === 'receita')) return [titulo, detalhe]
-  if (origem === 'regra') return [titulo, `${detalhe} · por causa de ${r.motivo}`]
-  if (origem === 'memoria') return [titulo, `${detalhe} · como você organizou da última vez`]
+  if (treinado && origem === 'memoria') return [titulo, `${detalhe} · como você organizou da última vez`]
   return [titulo, detalhe]
 }
 
@@ -111,7 +111,7 @@ const SUGESTOES: Record<string, string> = {
 
 /** O que o app faria com o texto, numa linha, sem criar nada (o "Experimente" do tutorial). */
 export function descrever(d: Decisao): string {
-  if ('criar' in d) return aviso(d.criar, d.origem).join(' · ')
+  if ('criar' in d) return aviso(d.criar, d.origem, useMotor.getState().exemplos.length > 0).join(' · ')
   return d.sugestao ? `Vira tarefa por palpite (parece ${SUGESTOES[d.sugestao]}), com Trocar no aviso` : 'Vira tarefa por palpite, com Trocar no aviso'
 }
 
@@ -166,9 +166,12 @@ export async function organizar(texto: string, falado = false, aoDesfazer?: () =
   // "urgente" sai do texto antes do motor e marca a tarefa que for criada.
   const { urgente, texto: limpo } = lerUrgencia(t)
   const { r, origem, criado, sugestao } = criarSemFila(limpo, decidirAgora(limpo, await carregarRede()), urgente)
-  const [titulo, corpo] = origem === 'palpite' ? [`Tarefa: ${r.titulo}`, 'Palpite do app · Trocar, se for outra coisa'] : aviso(r, origem)
+  const treinado = useMotor.getState().exemplos.length > 0
+  const [titulo, corpo] =
+    origem === 'palpite'
+      ? [`Tarefa: ${r.titulo}`, treinado ? 'Palpite do app · Trocar, se for outra coisa' : 'Trocar, se for outra coisa']
+      : aviso(r, origem, treinado)
   useAvisos.getState().mostrar(titulo, corpo, {
-    destaque: origem === 'regra' ? r.motivo : undefined,
     acao: { rotulo: 'Trocar', fazer: () => trocarItem(limpo, sugestao, criado) },
     // Ctrl+Z desfaz de vez, sem abrir as escolhas.
     desfazer: aoDesfazer
